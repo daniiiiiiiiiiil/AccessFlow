@@ -1,0 +1,172 @@
+# Тестирование и результаты
+
+## 1. Принцип
+
+Проверяется бизнес-логика, а не только сборка. Для внешних систем, которые нельзя поднять без токена/домена, явно разделены **проверенное** и **непроверенное**.
+
+## 2. Unit-тесты Go
+
+Запуск:
+
+```bash
+cd backend
+go test ./... -count=1
+go vet ./...
+```
+
+Покрытые области:
+
+| Пакет | Что проверяется |
+|---|---|
+| `internal/core/domain` | валидация create, даты, self-approval, дубли сервисов, reason, `CanView`, финальные статусы, normalize decision |
+| `internal/core/auth` | JWT issue/parse, подпись, expiry, роли |
+| `internal/core/erpnext` | HMAC webhook, парсинг webhook, services |
+| `pkg/httpx` | JSON decode, unknown fields, trailing body, error envelope, unwrap |
+| `integration-service/internal/features/integration` | timing-safe compare, backoff cap |
+| `notification-service/internal/features/notification` | текст итогового сообщения approve/reject |
+
+Результат финального прогона (после исправлений dashboard/trend/nulls): **все пакеты ok**. `go test ./... -count=1` завершился с кодом 0; пакеты без тестов отмечены `[no test files]`.
+
+## 3. Сквозные сценарии
+
+### 3.1. Approve
+
+Проверено на реальных контейнерах ERPNext + Activepieces + PostgreSQL + Integration/Request Service.
+
+1. В ERPNext создана Pending-заявка `AR-2026-00004` с approver `approver@example.com`.
+2. Через internal API `claim_access_request_notification` + `mark_access_request_notified` смоделировано состояние после успешной отправки Telegram (`telegram_message_id=900001`, `telegram_chat_id=100000001`). Это тот же контракт, который использует Flow 1.
+3. В webhook Flow 2 отправлен synthetic Telegram update:
+
+```json
+{"callback_query":{"id":"cb-e2e-approve","from":{"id":100000001},
+"message":{"message_id":900001,"chat":{"id":100000001}},
+"data":"ar:AR-2026-00004:A"}}
+```
+
+с заголовком `X-Telegram-Bot-Api-Secret-Token`.
+4. Activepieces Flow 2 выполнился (`SUCCEEDED`), вызвал `decide_access_request`.
+5. ERPNext вернул success; заявка `AR-2026-00004` → **Approved**, `decision_by=approver@example.com`, история сохранена.
+
+### 3.2. Reject
+
+Аналогично для `AR-2026-00005`, `message_id=900002`, `data=ar:AR-2026-00005:R`.
+
+Результат: **Rejected**, `decision_by=approver@example.com`.
+
+### 3.3. Flow 1 — отправка карточки
+
+Из-за отсутствия реального Telegram-токена использован локальный mock Telegram Bot API (`tests/mock-telegram`), подключённый к Docker network как `telegram-mock`.
+
+1. Flow 1 временно настроен на `telegramApiBase=http://telegram-mock:8080` и тестовый токен.
+2. Создана заявка `AR-2026-00007` через `create_access_request`.
+3. ERPNext webhook → Activepieces Flow 1.
+4. Flow 1 выполнил claim, отправил `sendMessage` с `inline_keyboard`, получил `message_id=701`.
+5. `mark_access_request_notified` сохранил `telegram_message_id=701`, `telegram_chat_id=100000001`, `notification_sent_at`.
+6. Run Flow 1 — `SUCCEEDED`; mock log содержит `sendMessage` с callback_data `ar:AR-2026-00007:A|R`.
+
+**Не проверено:** фактическая доставка в Telegram и реальный callback из Telegram (нет токена и публичного HTTPS). Это ограничение честно отражено в отчёте.
+
+### 3.4. Повторный callback
+
+Повторный synthetic update с тем же `callback_id` для уже Approved `AR-2026-00004`:
+
+- Flow 2 вернул 200, run `SUCCEEDED`;
+- статус остался **Approved**, второго решения нет.
+
+### 3.5. Чужой Telegram user
+
+Callback от `from.id=999999` по Pending `AR-2026-00007`:
+
+- Flow 2 отклонил на проверке approver;
+- заявка осталась **Pending**;
+- ERPNext не получил решение.
+
+### 3.6. Создание через UI и идемпотентность
+
+- В headless Chrome заполнена и отправлена форма `/requests/new`; создана `AR-2026-00008`, открылась карточка с Pending.
+- `POST /api/v1/requests` с одним `Idempotency-Key` дважды вернул `AR-2026-00009` с `idempotent_replay=true`; вторая заявка не создана.
+- После синхронизации справочника пользователи в форме: 4 (Requester, Approver, Admin, Integration); approver отображается с «Telegram ✓».
+
+### 3.7. Webhook ERPNext → Go
+
+- Webhook с `Content-Type: application/json` и `X-Access-Webhook-Token` принят Integration Service.
+- HMAC `X-Frappe-Webhook-Signature` проверяется.
+- При неверном токене возвращается 401, запись остаётся в `Webhook Request Log`.
+
+## 4. Проверка API
+
+```bash
+curl -s http://localhost/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"requester@example.com","password":"DemoPass123!"}'
+```
+
+Ожидаемо: `token`, `expires_at`, `user.roles` содержат `Access Requester`.
+
+Проверено:
+
+- login через ERPNext;
+- `GET /api/v1/requests` с JWT и ролевой фильтрацией;
+- `GET /api/v1/services`;
+- `GET /api/v1/dashboard` (исправление SQL trend; после финальной сборки);
+- `Idempotency-Key` при создании: повтор вернул `idempotent_replay=true`, тот же `AR-2026-00009`.
+- `GET /api/v1/users` вернул 4 профиля после исправления серверного `list_users_for_integration`.
+
+## 5. Проверка Frontend
+
+```bash
+cd frontend
+npm ci
+npm run build
+```
+
+- TypeScript strict, Vite production build — OK.
+- Headless Chrome проверил login и страницы Dashboard/Requests/Detail/Create/Analytics; ошибок в console не было.
+- Скриншоты: `docs/screenshots/dashboard.png`, `requests.png`, `request-detail.png`, `create-request.png`, `analytics.png`.
+- Loading/error/empty states, toasts, skeleton.
+- Роли: пользователи видят пункт «Пользователи» только admin; кнопок Approve/Reject в UI нет.
+
+## 6. Команды финальной проверки
+
+```bash
+# 1. Стек
+docker compose ps
+curl -s http://localhost:8080/api/method/ping
+curl -s http://localhost:18081/api/v1/health
+curl -s http://localhost:18082/healthz
+
+# 2. Go
+cd backend
+gofmt -l .
+go vet ./...
+go test ./... -count=1
+
+# 3. Frontend
+cd ../frontend
+npm ci
+npm run build
+
+# 4. Compose-конфиг
+cd ..
+docker compose config --quiet
+
+# 5. Активные Flow
+node activepieces/scripts/setup-flows.mjs
+```
+
+## 7. Известные ограничения тестирования
+
+- Реальный Telegram: нужен `TELEGRAM_BOT_TOKEN` и HTTPS-домен; без них проверены mock send и synthetic callback.
+- Kafka consumer периодически пишет `unknown error reading partition` на demo-брокере; outbox/топики созданы, но полный сценарий «Kafka упала/поднялась» не прогонялся.
+- Notification Service не отправлял реальные сообщения (нет токена); логика идемпотентности проверена unit-тестом текста и схемой БД.
+- Нагрузочное тестирование и multi-instance не выполнялись.
+- Windows/Docker Desktop: host-порты 55432/16379/19092/18081/18082 выбраны из-за занятых стандартных портов.
+
+## 8. Что считать «готово» для демонстрации
+
+- `docker compose up -d` поднимает контур.
+- UI открывается, login работает.
+- ERPNext содержит заявки и историю.
+- Flow 2 меняет исходную заявку на Approved/Rejected (подтверждено).
+- Flow 1 отправляет карточку в mock; для реального Telegram достаточно заполнить токен и HTTPS.
+- Go unit tests и frontend build проходят.

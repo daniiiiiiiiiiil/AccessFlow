@@ -1,0 +1,710 @@
+name: accessflow
+
+# ---------------------------------------------------------------------------
+# AccessFlow Р В Р вЂ Р В РІР‚С™Р Р†Р вЂљРЎСљ full local/demo stack.
+#
+# Public entry points:
+#   http://localhost/          React UI + Nginx reverse proxy
+#   http://localhost:8080/     ERPNext
+#   http://localhost:18081/     Activepieces
+#   http://localhost:8082/     API Gateway (debug, also proxied at /api)
+#
+# The file is intentionally explicit: every dependency, volume and health
+# check is visible. See docs/DEPLOYMENT.md for production notes.
+# ---------------------------------------------------------------------------
+
+x-erpnext-image: &erpnext_image accessflow/erpnext:v15.128.0
+
+x-erpnext-build: &erpnext_build
+  context: ./erpnext
+  dockerfile: Dockerfile
+
+x-erpnext-volumes: &erpnext_volumes
+  - erpnext-sites:/home/frappe/frappe-bench/sites
+  - erpnext-logs:/home/frappe/frappe-bench/logs
+
+x-erpnext-env: &erpnext_env
+  DB_HOST: erpnext-db
+  DB_PORT: "3306"
+  REDIS_CACHE: erpnext-redis-cache:6379
+  REDIS_QUEUE: erpnext-redis-queue:6379
+  SOCKETIO_PORT: "9000"
+  FRAPPE_SITE_NAME_HEADER: ${ERPNEXT_SITE_NAME:-frontend}
+
+x-go-build: &go_build
+  context: ./backend
+  dockerfile: Dockerfile
+
+x-go-env: &go_env
+  APP_ENV: ${APP_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  ERPNEXT_URL: ${ERPNEXT_URL:-http://erpnext-frontend:8080}
+  ERPNEXT_API_KEY: ${ERPNEXT_API_KEY}
+  ERPNEXT_API_SECRET: ${ERPNEXT_API_SECRET}
+  ERPNEXT_INTEGRATION_TOKEN: ${ERPNEXT_INTEGRATION_TOKEN}
+  ERPNEXT_WEBHOOK_SECRET: ${ERPNEXT_WEBHOOK_SECRET}
+  ERPNEXT_SITE_NAME: ${ERPNEXT_SITE_NAME:-frontend}
+  DATABASE_URL: ${DATABASE_URL}
+  REDIS_URL: ${REDIS_URL}
+  KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
+  KAFKA_TOPIC_PREFIX: ${KAFKA_TOPIC_PREFIX:-accessflow}
+  KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
+  JWT_SECRET: ${JWT_SECRET}
+  JWT_ISSUER: ${JWT_ISSUER:-accessflow}
+  JWT_TTL: ${JWT_TTL:-8h}
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-}
+  ACTIVEPIECES_URL: ${ACTIVEPIECES_URL:-http://ap-app:80}
+  ACCESS_REQUEST_TTL_HOURS: ${ACCESS_REQUEST_TTL_HOURS:-72}
+  RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+  LOGIN_RATE_LIMIT_PER_MINUTE: ${LOGIN_RATE_LIMIT_PER_MINUTE:-10}
+
+services:
+  # =========================================================================
+  # ERPNext / Frappe / MariaDB
+  # =========================================================================
+  erpnext-db:
+    image: mariadb:11.8
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --innodb-snapshot-isolation=OFF
+    environment:
+      MARIADB_ROOT_PASSWORD: ${ERPNEXT_DB_ROOT_PASSWORD:-admin}
+      MYSQL_ROOT_PASSWORD: ${ERPNEXT_DB_ROOT_PASSWORD:-admin}
+    volumes:
+      - erpnext-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 20s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-redis-cache:
+    image: redis:6.2-alpine
+    command: ["redis-server", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-redis-queue:
+    image: redis:6.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - erpnext-redis-queue-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-configurator:
+    image: *erpnext_image
+    build: *erpnext_build
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        ls -1 apps > sites/apps.txt
+        bench set-config -g db_host "$$DB_HOST"
+        bench set-config -gp db_port "$$DB_PORT"
+        bench set-config -g redis_cache "redis://$$REDIS_CACHE"
+        bench set-config -g redis_queue "redis://$$REDIS_QUEUE"
+        bench set-config -g redis_socketio "redis://$$REDIS_QUEUE"
+        bench set-config -gp socketio_port "$$SOCKETIO_PORT"
+        echo "ERPNext common config written"
+    environment:
+      <<: *erpnext_env
+    volumes: *erpnext_volumes
+    depends_on:
+      erpnext-db:
+        condition: service_healthy
+      erpnext-redis-cache:
+        condition: service_healthy
+      erpnext-redis-queue:
+        condition: service_healthy
+    networks: [accessflow]
+    restart: "no"
+
+  erpnext-create-site:
+    image: *erpnext_image
+    build: *erpnext_build
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -e
+        wait-for-it -t 180 erpnext-db:3306
+        wait-for-it -t 120 erpnext-redis-cache:6379
+        wait-for-it -t 120 erpnext-redis-queue:6379
+        if [ -d "sites/$${ERPNEXT_SITE_NAME}" ]; then
+          echo "Site $${ERPNEXT_SITE_NAME} already exists"
+        else
+          bench new-site \
+            --mariadb-user-host-login-scope='%' \
+            --admin-password="$${ERPNEXT_ADMIN_PASSWORD}" \
+            --db-root-username=root \
+            --db-root-password="$${ERPNEXT_DB_ROOT_PASSWORD}" \
+            --install-app erpnext \
+            --set-default "$${ERPNEXT_SITE_NAME}"
+        fi
+    environment:
+      <<: *erpnext_env
+      ERPNEXT_SITE_NAME: ${ERPNEXT_SITE_NAME:-frontend}
+      ERPNEXT_ADMIN_PASSWORD: ${ERPNEXT_ADMIN_PASSWORD}
+      ERPNEXT_DB_ROOT_PASSWORD: ${ERPNEXT_DB_ROOT_PASSWORD:-admin}
+    volumes: *erpnext_volumes
+    depends_on:
+      erpnext-configurator:
+        condition: service_completed_successfully
+    networks: [accessflow]
+    restart: "no"
+
+  erpnext-backend:
+    image: *erpnext_image
+    build: *erpnext_build
+    environment:
+      <<: *erpnext_env
+      DB_HOST: erpnext-db
+    volumes: *erpnext_volumes
+    depends_on:
+      erpnext-configurator:
+        condition: service_completed_successfully
+      erpnext-db:
+        condition: service_healthy
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-websocket:
+    image: *erpnext_image
+    build: *erpnext_build
+    command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
+    environment:
+      <<: *erpnext_env
+      FRAPPE_REDIS_CACHE: redis://erpnext-redis-cache:6379
+      FRAPPE_REDIS_QUEUE: redis://erpnext-redis-queue:6379
+    volumes: *erpnext_volumes
+    depends_on:
+      erpnext-configurator:
+        condition: service_completed_successfully
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-queue-long:
+    image: *erpnext_image
+    build: *erpnext_build
+    command: ["bench", "worker", "--queue", "long,default,short"]
+    environment:
+      <<: *erpnext_env
+      FRAPPE_REDIS_CACHE: redis://erpnext-redis-cache:6379
+      FRAPPE_REDIS_QUEUE: redis://erpnext-redis-queue:6379
+    volumes: *erpnext_volumes
+    depends_on:
+      erpnext-configurator:
+        condition: service_completed_successfully
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-queue-short:
+    image: *erpnext_image
+    build: *erpnext_build
+    command: ["bench", "worker", "--queue", "short,default"]
+    environment:
+      <<: *erpnext_env
+      FRAPPE_REDIS_CACHE: redis://erpnext-redis-cache:6379
+      FRAPPE_REDIS_QUEUE: redis://erpnext-redis-queue:6379
+    volumes: *erpnext_volumes
+    depends_on:
+      erpnext-configurator:
+        condition: service_completed_successfully
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-scheduler:
+    image: *erpnext_image
+    build: *erpnext_build
+    command: ["bench", "schedule"]
+    environment:
+      <<: *erpnext_env
+    volumes: *erpnext_volumes
+    depends_on:
+      erpnext-configurator:
+        condition: service_completed_successfully
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-frontend:
+    image: *erpnext_image
+    build: *erpnext_build
+    command: ["nginx-entrypoint.sh"]
+    stop_signal: SIGQUIT
+    stop_grace_period: 10s
+    environment:
+      BACKEND: erpnext-backend:8000
+      FRAPPE_SITE_NAME_HEADER: ${ERPNEXT_SITE_NAME:-frontend}
+      SOCKETIO: erpnext-websocket:9000
+      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "off"
+      PROXY_READ_TIMEOUT: 120
+      CLIENT_MAX_BODY_SIZE: 50m
+    volumes: *erpnext_volumes
+    ports:
+      - "8080:8080"
+    depends_on:
+      erpnext-backend:
+        condition: service_started
+      erpnext-websocket:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/api/method/ping', timeout=5)\" >/dev/null 2>&1"]
+      start_period: 90s
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    networks: [accessflow]
+    restart: unless-stopped
+
+  erpnext-bootstrap:
+    image: *erpnext_image
+    build: *erpnext_build
+    entrypoint: ["bash", "/opt/accessflow/bootstrap.sh"]
+    environment:
+      <<: *erpnext_env
+      ERPNEXT_SITE_NAME: ${ERPNEXT_SITE_NAME:-frontend}
+      ERPNEXT_ADMIN_PASSWORD: ${ERPNEXT_ADMIN_PASSWORD}
+      ERPNEXT_INTEGRATION_TOKEN: ${ERPNEXT_INTEGRATION_TOKEN}
+      ERPNEXT_WEBHOOK_SECRET: ${ERPNEXT_WEBHOOK_SECRET}
+      ERPNEXT_API_KEY: ${ERPNEXT_API_KEY}
+      ERPNEXT_API_SECRET: ${ERPNEXT_API_SECRET}
+      ERPNEXT_INTEGRATION_USER: ${ERPNEXT_INTEGRATION_USER:-integration@example.com}
+      ERPNEXT_INTEGRATION_ROLE: ${ERPNEXT_INTEGRATION_ROLE:-Access Integration}
+      ACTIVEPIECES_WEBHOOK_URL: ${ACTIVEPIECES_WEBHOOK_URL:-}
+      ACCESS_REQUEST_TTL_HOURS: ${ACCESS_REQUEST_TTL_HOURS:-72}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEMO_REQUESTER_EMAIL: ${DEMO_REQUESTER_EMAIL:-requester@example.com}
+      DEMO_APPROVER_EMAIL: ${DEMO_APPROVER_EMAIL:-approver@example.com}
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@example.com}
+      DEMO_APPROVER_TELEGRAM_ID: ${DEMO_APPROVER_TELEGRAM_ID:-}
+      DEMO_APPROVER_TELEGRAM_CHAT_ID: ${DEMO_APPROVER_TELEGRAM_CHAT_ID:-}
+    volumes: *erpnext_volumes
+    depends_on:
+      erpnext-create-site:
+        condition: service_completed_successfully
+    networks: [accessflow]
+    restart: "no"
+
+  # =========================================================================
+  # Activepieces (app + worker + its own PostgreSQL/Redis)
+  # =========================================================================
+  ap-postgres:
+    image: pgvector/pgvector:0.8.0-pg14
+    environment:
+      POSTGRES_USER: ${ACTIVEPIECES_POSTGRES_USER:-activepieces}
+      POSTGRES_PASSWORD: ${ACTIVEPIECES_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${ACTIVEPIECES_POSTGRES_DATABASE:-activepieces}
+    volumes:
+      - ap-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      start_period: 20s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  ap-redis:
+    image: redis:7.0.7
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${ACTIVEPIECES_REDIS_PASSWORD}"]
+    environment:
+      REDIS_PASSWORD: ${ACTIVEPIECES_REDIS_PASSWORD}
+    volumes:
+      - ap-redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  ap-bootstrap:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        echo "Waiting for Activepieces schema..."
+        until psql -h ap-postgres -U "$${AP_POSTGRES_USERNAME}" -d "$${AP_POSTGRES_DATABASE}" -c "select 1 from public.piece_metadata limit 1" >/dev/null 2>&1; do sleep 2; done
+        psql -h ap-postgres -U "$${AP_POSTGRES_USERNAME}" -d "$${AP_POSTGRES_DATABASE}" -v ON_ERROR_STOP=1 -f /seed/webhook-piece.sql
+        echo "Activepieces webhook piece seed applied"
+    environment:
+      PGPASSWORD: ${ACTIVEPIECES_POSTGRES_PASSWORD}
+      AP_POSTGRES_USERNAME: ${ACTIVEPIECES_POSTGRES_USER:-activepieces}
+      AP_POSTGRES_DATABASE: ${ACTIVEPIECES_POSTGRES_DATABASE:-activepieces}
+    volumes:
+      - ./activepieces/sql:/seed:ro
+    depends_on:
+      ap-postgres:
+        condition: service_healthy
+    networks: [accessflow]
+    restart: "no"
+
+  ap-app:
+    image: ghcr.io/activepieces/activepieces:0.94.0
+    container_name: accessflow-ap-app
+    environment:
+      AP_CONTAINER_TYPE: APP
+      AP_ENVIRONMENT: prod
+      AP_FRONTEND_URL: ${ACTIVEPIECES_PUBLIC_URL:-http://localhost:18081}
+      AP_INTERNAL_URL: http://ap-app:80
+      AP_POSTGRES_HOST: ap-postgres
+      AP_POSTGRES_PORT: "5432"
+      AP_POSTGRES_DATABASE: ${ACTIVEPIECES_POSTGRES_DATABASE:-activepieces}
+      AP_POSTGRES_USERNAME: ${ACTIVEPIECES_POSTGRES_USER:-activepieces}
+      AP_POSTGRES_PASSWORD: ${ACTIVEPIECES_POSTGRES_PASSWORD}
+      AP_REDIS_HOST: ap-redis
+      AP_REDIS_PORT: "6379"
+      AP_REDIS_PASSWORD: ${ACTIVEPIECES_REDIS_PASSWORD}
+      AP_JWT_SECRET: ${ACTIVEPIECES_JWT_SECRET}
+      AP_ENCRYPTION_KEY: ${ACTIVEPIECES_ENCRYPTION_KEY}
+      AP_EXECUTION_MODE: UNSANDBOXED
+      AP_PIECES_SOURCE: DB
+      AP_PIECES_SYNC_MODE: NONE
+      AP_FLOW_TIMEOUT_SECONDS: "300"
+      AP_WEBHOOK_TIMEOUT_SECONDS: "60"
+      AP_TELEMETRY_ENABLED: "false"
+      AP_SIGN_UP_ENABLED: "true"
+      AP_API_KEY: ${ACTIVEPIECES_API_KEY:-}
+      ERPNEXT_URL: http://erpnext-frontend:8080
+      ERPNEXT_API_KEY: ${ERPNEXT_API_KEY}
+      ERPNEXT_API_SECRET: ${ERPNEXT_API_SECRET}
+      ERPNEXT_INTEGRATION_TOKEN: ${ERPNEXT_INTEGRATION_TOKEN}
+      ACCESS_WEBHOOK_TOKEN: ${ERPNEXT_WEBHOOK_SECRET}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      INTEGRATION_SERVICE_URL: http://integration-service:8080
+    ports:
+      - "18081:80"
+    volumes:
+      - ap-cache:/usr/src/app/cache
+    depends_on:
+      ap-postgres:
+        condition: service_healthy
+      ap-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:80/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      start_period: 60s
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    networks: [accessflow]
+    restart: unless-stopped
+
+  ap-worker:
+    image: ghcr.io/activepieces/activepieces:0.94.0
+    environment:
+      AP_CONTAINER_TYPE: WORKER
+      AP_ENVIRONMENT: prod
+      AP_FRONTEND_URL: http://ap-app:80
+      AP_INTERNAL_URL: http://ap-app:80
+      AP_POSTGRES_HOST: ap-postgres
+      AP_POSTGRES_PORT: "5432"
+      AP_POSTGRES_DATABASE: ${ACTIVEPIECES_POSTGRES_DATABASE:-activepieces}
+      AP_POSTGRES_USERNAME: ${ACTIVEPIECES_POSTGRES_USER:-activepieces}
+      AP_POSTGRES_PASSWORD: ${ACTIVEPIECES_POSTGRES_PASSWORD}
+      AP_REDIS_HOST: ap-redis
+      AP_REDIS_PORT: "6379"
+      AP_REDIS_PASSWORD: ${ACTIVEPIECES_REDIS_PASSWORD}
+      AP_JWT_SECRET: ${ACTIVEPIECES_JWT_SECRET}
+      AP_ENCRYPTION_KEY: ${ACTIVEPIECES_ENCRYPTION_KEY}
+      AP_EXECUTION_MODE: UNSANDBOXED
+      AP_PIECES_SOURCE: DB
+      AP_PIECES_SYNC_MODE: NONE
+      AP_FLOW_TIMEOUT_SECONDS: "300"
+      AP_TELEMETRY_ENABLED: "false"
+      AP_SIGN_UP_ENABLED: "true"
+      ERPNEXT_URL: http://erpnext-frontend:8080
+      ERPNEXT_API_KEY: ${ERPNEXT_API_KEY}
+      ERPNEXT_API_SECRET: ${ERPNEXT_API_SECRET}
+      ERPNEXT_INTEGRATION_TOKEN: ${ERPNEXT_INTEGRATION_TOKEN}
+      ACCESS_WEBHOOK_TOKEN: ${ERPNEXT_WEBHOOK_SECRET}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      INTEGRATION_SERVICE_URL: http://integration-service:8080
+    volumes:
+      - ap-cache:/usr/src/app/cache
+    depends_on:
+      ap-app:
+        condition: service_started
+    stop_grace_period: 400s
+    networks: [accessflow]
+    restart: unless-stopped
+
+  # =========================================================================
+  # Go infrastructure
+  # =========================================================================
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-access}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-access_management}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      start_period: 10s
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-change-me}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me}
+    volumes:
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 168
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "127.0.0.1:19092:9092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      start_period: 30s
+      interval: 10s
+      timeout: 10s
+      retries: 15
+    networks: [accessflow]
+    restart: unless-stopped
+
+  kafka-init:
+    image: apache/kafka:3.9.1
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -e
+        for t in \
+          accessflow.erp.access-request.changed \
+          accessflow.access-request.created \
+          accessflow.access-request.status-changed \
+          accessflow.integration.failed; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$t" --partitions 3 --replication-factor 1
+        done
+        echo "Kafka topics ready"
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks: [accessflow]
+    restart: "no"
+
+  migrate:
+    build: *go_build
+    command: ["/app/migrate"]
+    env_file: [.env]
+    environment:
+      <<: *go_env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [accessflow]
+    restart: "no"
+
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: api-gateway
+    env_file: [.env]
+    environment:
+      <<: *go_env
+      APP_PORT: "8080"
+      REQUEST_SERVICE_ADDR: request-service:9091
+      INTEGRATION_SERVICE_ADDR: integration-service:9092
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
+    ports:
+      - "18082:8080"
+    depends_on:
+      request-service:
+        condition: service_healthy
+      integration-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz >/dev/null 2>&1 || exit 1"]
+      start_period: 15s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  request-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: request-service
+    env_file: [.env]
+    environment:
+      <<: *go_env
+      APP_PORT: "8080"
+      GRPC_PORT: "9091"
+      INTEGRATION_SERVICE_ADDR: integration-service:9092
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      integration-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz >/dev/null 2>&1 || exit 1"]
+      start_period: 15s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  integration-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: integration-service
+    env_file: [.env]
+    environment:
+      <<: *go_env
+      APP_PORT: "8080"
+      GRPC_PORT: "9092"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      erpnext-bootstrap:
+        condition: service_completed_successfully
+      erpnext-frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz >/dev/null 2>&1 || exit 1"]
+      start_period: 15s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: notification-service
+    env_file: [.env]
+    environment:
+      <<: *go_env
+      APP_PORT: "8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz >/dev/null 2>&1 || exit 1"]
+      start_period: 15s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+  # =========================================================================
+  # React frontend + Nginx
+  # =========================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+        VITE_APP_NAME: ${VITE_APP_NAME:-AccessFlow}
+    ports:
+      - "80:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [accessflow]
+    restart: unless-stopped
+
+volumes:
+  erpnext-db-data:
+  erpnext-redis-queue-data:
+  erpnext-sites:
+  erpnext-logs:
+  ap-postgres-data:
+  ap-redis-data:
+  ap-cache:
+  postgres-data:
+  redis-data:
+  kafka-data:
+
+networks:
+  accessflow:
+    driver: bridge

@@ -1,0 +1,81 @@
+{
+    "type":  "IMPORT_FLOW",
+    "request":  {
+                    "trigger":  {
+                                    "name":  "trigger",
+                                    "nextAction":  {
+                                                       "name":  "validate_decide",
+                                                       "skip":  false,
+                                                       "settings":  {
+                                                                        "input":  {
+                                                                                      "integrationToken":  "__ERPNEXT_INTEGRATION_TOKEN__",
+                                                                                      "integrationServiceUrl":  "http://integration-service:8080",
+                                                                                      "telegramToken":  "__TELEGRAM_BOT_TOKEN__",
+                                                                                      "erpKey":  "__ERPNEXT_API_KEY__",
+                                                                                      "telegramWebhookSecret":  "__TELEGRAM_WEBHOOK_SECRET__",
+                                                                                      "erpSecret":  "__ERPNEXT_API_SECRET__",
+                                                                                      "trigger":  "{{trigger}}",
+                                                                                      "erpUrl":  "http://erpnext-frontend:8080"
+                                                                                  },
+                                                                        "errorHandlingOptions":  {
+                                                                                                     "continueOnFailure":  {
+                                                                                                                               "value":  false
+                                                                                                                           },
+                                                                                                     "retryOnFailure":  {
+                                                                                                                            "value":  false
+                                                                                                                        }
+                                                                                                 },
+                                                                        "sourceCode":  {
+                                                                                           "code":  "export const code = async (inputs) =\u003e {\n  const trigger = inputs.trigger || {};\n  const headers = trigger.headers || {};\n  const update = trigger.body || {};\n  if (!inputs.telegramWebhookSecret || headers[\u0027x-telegram-bot-api-secret-token\u0027] !== inputs.telegramWebhookSecret) {\n    return { ok: false, skipped: \u0027invalid_telegram_secret\u0027 };\n  }\n  const cb = update.callback_query;\n  if (!cb) return { ok: true, skipped: \u0027not_callback_query\u0027 };\n  const fromId = String(cb.from?.id || \u0027\u0027);\n  const message = cb.message || {};\n  const messageId = String(message.message_id || \u0027\u0027);\n  const chatId = String(message.chat?.id || \u0027\u0027);\n  const tg = (method) =\u003e `https://api.telegram.org/bot${inputs.telegramToken}/${method}`;\n  const tgCall = async (method, body) =\u003e {\n    if (!inputs.telegramToken) return null;\n    try {\n      const response = await fetch(tg(method), { method: \u0027POST\u0027, headers: { \u0027Content-Type\u0027: \u0027application/json\u0027 }, body: JSON.stringify(body) });\n      return await response.json();\n    } catch (error) { return null; }\n  };\n  const answer = async (text) =\u003e tgCall(\u0027answerCallbackQuery\u0027, { callback_query_id: cb.id, text: String(text).slice(0, 190) });\n  const removeKeyboard = async () =\u003e tgCall(\u0027editMessageReplyMarkup\u0027, { chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: [] } });\n  const editMessage = async (text) =\u003e tgCall(\u0027editMessageText\u0027, { chat_id: chatId, message_id: messageId, text: String(text).slice(0, 3500) });\n  const match = String(cb.data || \u0027\u0027).match(/^ar:([A-Za-z0-9-]+):(A|R)$/);\n  if (!match) { await answer(\u0027РќРµРёР·РІРµСЃС‚РЅРѕРµ РґРµР№СЃС‚РІРёРµ\u0027); return { ok: false, skipped: \u0027invalid_callback_data\u0027 }; }\n  const requestId = match[1];\n  const decision = match[2] === \u0027A\u0027 ? \u0027approve\u0027 : \u0027reject\u0027;\n  const erpHeaders = {\n    \u0027Content-Type\u0027: \u0027application/json\u0027,\n    \u0027Authorization\u0027: `token ${inputs.erpKey}:${inputs.erpSecret}`,\n    \u0027X-Access-Integration-Token\u0027: inputs.integrationToken\n  };\n  const call = async (method, args) =\u003e {\n    const response = await fetch(`${inputs.erpUrl}/api/method/${method}`, {\n      method: \u0027POST\u0027, headers: erpHeaders, body: JSON.stringify(args)\n    });\n    let payload = {};\n    try { payload = await response.json(); } catch (error) { payload = {}; }\n    return { status: response.status, data: payload.message ?? payload };\n  };\n  const requestResult = await call(\u0027access_management.access_management.api.access_requests.get_access_request_for_flow\u0027, { request_id: requestId });\n  if (!requestResult.data || !requestResult.data.success) {\n    await answer(\u0027Р—Р°СЏРІРєР° РЅРµ РЅР°Р№РґРµРЅР°\u0027);\n    return { ok: false, skipped: \u0027request_not_found\u0027 };\n  }\n  const request = requestResult.data.request;\n  if (String(request.approver_telegram_id || \u0027\u0027) !== fromId) {\n    await answer(\u0027РќРµС‚ РїСЂР°РІ РЅР° СЃРѕРіР»Р°СЃРѕРІР°РЅРёРµ СЌС‚РѕР№ Р·Р°СЏРІРєРё\u0027);\n    return { ok: false, skipped: \u0027not_assigned_approver\u0027 };\n  }\n  if (String(request.telegram_message_id || \u0027\u0027) !== messageId) {\n    await answer(\u0027РљРЅРѕРїРєР° СѓСЃС‚Р°СЂРµР»Р°\u0027);\n    await removeKeyboard();\n    return { ok: false, skipped: \u0027stale_message\u0027 };\n  }\n  if (request.status !== \u0027Pending\u0027) {\n    await answer(`Р—Р°СЏРІРєР° СѓР¶Рµ РѕР±СЂР°Р±РѕС‚Р°РЅР°: ${request.status}`);\n    await removeKeyboard();\n    return { ok: true, skipped: \u0027already_decided\u0027 };\n  }\n  const payload = {\n    request_id: requestId,\n    decision,\n    approver: request.approver,\n    telegram_user_id: fromId,\n    telegram_message_id: messageId,\n    telegram_chat_id: chatId,\n    callback_id: cb.id,\n    comment: \u0027\u0027\n  };\n  const result = await call(\u0027access_management.access_management.api.access_requests.decide_access_request\u0027, payload);\n  if (result.status === 200 \u0026\u0026 result.data \u0026\u0026 result.data.success) {\n    await answer(decision === \u0027approve\u0027 ? \u0027Р—Р°СЏРІРєР° СЃРѕРіР»Р°СЃРѕРІР°РЅР°\u0027 : \u0027Р—Р°СЏРІРєР° РѕС‚РєР»РѕРЅРµРЅР°\u0027);\n    const label = decision === \u0027approve\u0027 ? \u0027РЎРѕРіР»Р°СЃРѕРІР°РЅРѕ\u0027 : \u0027РћС‚РєР»РѕРЅРµРЅРѕ\u0027;\n    const text = `${message.text || `Р—Р°СЏРІРєР° ${requestId}`}\\n\\n${label} В· ${new Date().toISOString()}`;\n    await editMessage(text);\n    return { ok: true, request_id: requestId, status: result.data.status, idempotent: Boolean(result.data.idempotent) };\n  }\n  if ([403, 409, 410, 422].includes(result.status)) {\n    await answer(result.data?.message || \u0027Р РµС€РµРЅРёРµ РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РїСЂРёРЅСЏС‚Рѕ\u0027);\n    await removeKeyboard();\n    return { ok: false, code: result.data?.code || \u0027REJECTED_BY_ERPNEXT\u0027, status: result.status };\n  }\n  try {\n    const fallback = await fetch(`${inputs.integrationServiceUrl}/api/v1/fallback/decisions`, {\n      method: \u0027POST\u0027,\n      headers: { \u0027Content-Type\u0027: \u0027application/json\u0027, \u0027X-Access-Integration-Token\u0027: inputs.integrationToken },\n      body: JSON.stringify(payload)\n    });\n    await answer(fallback.ok ? \u0027ERPNext РЅРµРґРѕСЃС‚СѓРїРµРЅ: СЂРµС€РµРЅРёРµ РїСЂРёРЅСЏС‚Рѕ РІ РѕР±СЂР°Р±РѕС‚РєСѓ\u0027 : \u0027ERPNext РЅРµРґРѕСЃС‚СѓРїРµРЅ\u0027);\n    return { ok: fallback.ok, fallback: true, status: fallback.status };\n  } catch (error) {\n    await answer(\u0027ERPNext РЅРµРґРѕСЃС‚СѓРїРµРЅ\u0027);\n    throw error;\n  }\n};",
+                                                                                           "packageJson":  "{}"
+                                                                                       }
+                                                                    },
+                                                       "type":  "CODE",
+                                                       "valid":  true,
+                                                       "displayName":  "Validate callback and decide in ERPNext"
+                                                   },
+                                    "settings":  {
+                                                     "triggerName":  "catch_webhook",
+                                                     "propertySettings":  {
+                                                                              "testMarkdown":  {
+                                                                                                   "type":  "MANUAL"
+                                                                                               },
+                                                                              "syncMarkdown":  {
+                                                                                                   "type":  "MANUAL"
+                                                                                               },
+                                                                              "authType":  {
+                                                                                               "type":  "MANUAL"
+                                                                                           },
+                                                                              "liveMarkdown":  {
+                                                                                                   "type":  "MANUAL"
+                                                                                               },
+                                                                              "authFields":  {
+                                                                                                 "type":  "MANUAL",
+                                                                                                 "schema":  {
+
+                                                                                                            }
+                                                                                             }
+                                                                          },
+                                                     "pieceVersion":  "0.2.0",
+                                                     "sampleData":  {
+
+                                                                    },
+                                                     "pieceName":  "@activepieces/piece-webhook",
+                                                     "input":  {
+                                                                   "authFields":  {
+
+                                                                                  },
+                                                                   "authType":  "none"
+                                                               }
+                                                 },
+                                    "type":  "PIECE_TRIGGER",
+                                    "valid":  true,
+                                    "displayName":  "Telegram Update"
+                                },
+                    "schemaVersion":  "17",
+                    "displayName":  "AccessFlow Telegram Callback to ERPNext",
+                    "notes":  [
+
+                              ]
+                }
+}

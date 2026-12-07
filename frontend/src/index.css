@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 20% 98%;
+    --foreground: 222 28% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 28% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 28% 15%;
+    --primary: 174 72% 26%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 20% 95%;
+    --secondary-foreground: 222 22% 28%;
+    --muted: 210 18% 95%;
+    --muted-foreground: 215 13% 46%;
+    --accent: 174 40% 94%;
+    --accent-foreground: 174 72% 22%;
+    --destructive: 0 68% 49%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 55% 34%;
+    --success-foreground: 0 0% 100%;
+    --warning: 34 88% 45%;
+    --warning-foreground: 0 0% 100%;
+    --border: 214 20% 89%;
+    --input: 214 20% 87%;
+    --ring: 174 72% 30%;
+    --radius: 0.65rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.16);
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-xl border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+  }
+
+  .kpi-value {
+    @apply text-2xl font-semibold tracking-tight text-foreground;
+  }
+
+  .table-head {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+
+  .page-enter {
+    animation: fade-in 0.25s ease-out;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: hsl(var(--border));
+  }
+}

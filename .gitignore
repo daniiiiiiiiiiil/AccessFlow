@@ -1,0 +1,46 @@
+# Secrets and local runtime
+.env
+.env.*
+!.env.example
+!.env.test.example
+runtime/
+deployments/runtime/
+*.pem
+*.key
+*.crt
+
+# Build artifacts
+backend/bin/
+backend/coverage`nbackend/coverage.out
+.gocache*/
+.npm-cache/
+.tmp/
+backups/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+*.exe
+*.test
+
+# Python / Frappe
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+erpnext/**/node_modules/
+
+# Logs and local data
+*.log
+logs/
+data/
+.acl-recovery/
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+*.tsbuildinfo
