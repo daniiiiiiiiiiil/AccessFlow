@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/accessflow/access-management/backend/internal/core/auth"
-	"github.com/accessflow/access-management/backend/pkg/httpx"
+	"github.com/accessflow/access-management/backend/api-gateway/internal/core/auth"
+	"github.com/accessflow/access-management/backend/api-gateway/pkg/httpx"
 )
 
 func (h *Handler) denylist(next http.Handler) http.Handler {

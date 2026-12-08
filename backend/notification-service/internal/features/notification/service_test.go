@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/accessflow/access-management/backend/internal/core/domain"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/domain"
 )
 
 func TestStatusMessage(t *testing.T) {

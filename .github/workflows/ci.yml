@@ -10,17 +10,25 @@ permissions:
 
 jobs:
   go:
-    name: Go — format, vet, tests, build
+    name: Go ${{ matrix.service }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - api-gateway
+          - request-service
+          - integration-service
+          - notification-service
     defaults:
       run:
-        working-directory: backend
+        working-directory: backend/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
-          cache-dependency-path: backend/go.sum
+          cache-dependency-path: backend/${{ matrix.service }}/go.sum
       - name: Check formatting
         run: |
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
@@ -28,14 +36,8 @@ jobs:
         run: go vet ./...
       - name: Unit tests
         run: go test ./... -count=1
-      - name: Build all services
-        run: |
-          go build ./...
-          go build -o /tmp/api-gateway ./api-gateway/cmd/api-gateway
-          go build -o /tmp/request-service ./request-service/cmd/request-service
-          go build -o /tmp/integration-service ./integration-service/cmd/integration-service
-          go build -o /tmp/notification-service ./notification-service/cmd/notification-service
-          go build -o /tmp/migrate ./migrate/cmd/migrate
+      - name: Build
+        run: go build ./...
 
   frontend:
     name: Frontend — install and build
@@ -52,6 +54,17 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+
+  encoding:
+    name: Flow encoding check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node scripts/check-mojibake.mjs
+      - run: node scripts/check-flows.mjs
 
   compose:
     name: Docker Compose config

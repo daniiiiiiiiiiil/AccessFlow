@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/accessflow/access-management/backend/internal/core/domain"
-	"github.com/accessflow/access-management/backend/internal/core/kafka"
-	"github.com/accessflow/access-management/backend/internal/core/store"
-	"github.com/accessflow/access-management/backend/internal/core/telegram"
-	"github.com/accessflow/access-management/backend/pkg/config"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/domain"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/kafka"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/store"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/telegram"
+	"github.com/accessflow/access-management/backend/notification-service/pkg/config"
 )
 
 type Service struct {

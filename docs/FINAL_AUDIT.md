@@ -1,0 +1,273 @@
+# FINAL_AUDIT — AccessFlow
+
+Дата аудита: 2026-12-08.
+Аудитор: Senior Architecture / Go / Fullstack / DevOps / QA (self-audit).
+
+## 1. Краткий итог
+
+Проект приведён к новой архитектуре: **Go Backend разделён на четыре независимых модуля** (`api-gateway`, `request-service`, `integration-service`, `notification-service`). В корне `backend/` больше нет общего `go.mod`, `go.sum`, Dockerfile, `internal`, `pkg`, `cmd` или `migrations` — только каталоги сервисов, Makefile и README.
+
+Исправлены критичные дефекты, найденные при повторном аудите:
+
+- реальная **mojibake** в текстах Activepieces Flow (искажённые последовательности вместо «Заявка»).
+- отсутствие даты создания в Telegram-карточке;
+- общий Go-модуль и общий Dockerfile;
+- потеря `approver_telegram_id` при gRPC-конвертации;
+- конфликт email при синхронизации пользователей;
+- ошибка SQL trend в dashboard;
+- падение UI из-за Radix Slot в `Button asChild`;
+- устаревший DNS-кэш Nginx;
+- отсутствие `Content-Type`/неверный токен в webhook ERPNext;
+- невоспроизводимый seed webhook piece в Activepieces.
+
+## 2. Соответствие ТЗ работодателя
+
+Файл: `test-task-candidate.html`.
+
+| Требование | Реализация | Результат проверки |
+|---|---|---|
+| Развёртывание ERPNext | ERPNext v15.128.0, MariaDB 11.8, custom app `access_management`, Docker image | **Выполнено локально**; публичный адрес/ВМ отсутствуют |
+| Развёртывание Activepieces | Activepieces 0.94.0, PostgreSQL/pgvector, Redis, worker | **Выполнено локально**; публичный адрес отсутствует |
+| Заявка — объект учёта ERPNext | DocType `Access Request`, владелец, состав, статус, история | **Выполнено** |
+| DocType и поля | `Access Request`, `Access Service`, child services/history | **Выполнено** |
+| Роли и права | Requester/Approver/Admin/Integration + row-level hooks | **Выполнено**; чужой пользователь отклонён |
+| Процесс согласования | ERPNext → webhook → Activepieces → Telegram → callback → ERPNext | **Выполнено локально**; synthetic callback |
+| Уведомление Telegram | Flow 1 с inline keyboard, claim, mark notified | **Проверено с mock**; реальный Telegram не проверен |
+| Approve / Reject | Flow 2, `decide_access_request`, история, approver/date | **Проверено synthetic**; `AR-00004`, `AR-00005`, `AR-00008` |
+| Callback в ERPNext | server method с row lock, TTL, idempotency | **Выполнено** |
+| История согласований | child table + audit trail | **Выполнено** |
+| Защита от повторных решений | callback_id, row lock, 409/idempotent replay | **Проверено** |
+| Обработка ошибок | fallback decision intents, retry, release claim, outbox | **Реализовано**; часть сценариев не прогнана |
+| Отчёты и статистика | Query Report `Access Requests Summary`, React dashboard/analytics | **Выполнено** |
+| GitHub Projects | `docs/TASKS.md`, `docs/github-projects.csv`, инструкция импорта | **Подготовлено**; живой GitHub Project не создан |
+| Доступность систем | Docker Compose, healthchecks, публичные URL локально | **Локально работает**; публичного HTTPS нет |
+| Постановка задач | 60+ задач, статусы/приоритеты/критерии/зависимости | **Выполнено** |
+| Сдача «по ссылкам» | Нужны публичные ERPNext/Activepieces/Telegram/GitHub URLs | **Не выполнено** — нет публичного сервера/токена/аккаунтов |
+
+## 3. Что было исправлено
+
+### 3.1. Архитектура Backend
+
+**Проблема:** единый `backend/go.mod`, общий `internal`, общий `Dockerfile`, сервисы зависели от общей бизнес-логики.
+
+**Исправление:** созданы четыре самостоятельных модуля:
+
+```text
+backend/api-gateway/
+backend/request-service/
+backend/integration-service/
+backend/notification-service/
+```
+
+У каждого:
+
+- собственный `go.mod` и `go.sum`;
+- собственный `Dockerfile` (multi-stage, non-root);
+- собственный `Makefile`;
+- собственный `README.md` и `.env.example`;
+- собственные `config`, `internal/core`, `internal/features`, `pkg`;
+- собственные `migrations` (для сервисов с PostgreSQL);
+- собственные тесты;
+- собственные `cmd`.
+
+Удалены: `backend/go.mod`, `backend/go.sum`, `backend/Dockerfile`, `backend/internal`, `backend/pkg`, `backend/gen`, `backend/proto`, `backend/migrations`, `backend/migrate`, `backend/.dockerignore`.
+
+Проверка:
+
+- в корне `backend/` остались только 4 каталога сервисов, Makefile и README;
+- импорт-сканер не нашёл cross-service `internal` импортов;
+- каждый сервис прошёл `go test ./...` и `go build ./...`;
+- Docker Compose собирает каждый сервис из своего context.
+
+### 3.2. Activepieces: кодировка
+
+**Проблема:** тексты Flow содержали реальную mojibake: искажённые последовательности вместо «Заявка» и «Согласовать». Это не было только отображением консоли — строки были сохранены в JSON неверно.
+
+**Исправление:** кодовые строки восстановлены как CP1251→UTF-8; шаблоны сохранены в UTF-8 без BOM. Добавлен `scripts/check-mojibake.mjs`, который сканирует Flow, frontend, ERPNext app, backend, docs и падает при mojibake/U+FFFD. Проверка проходит: `Mojibake check: OK`.
+
+### 3.3. Telegram-карточка
+
+**Проблема:** в карточке не было даты создания.
+
+**Исправление:** добавлена строка `Создана: ${body.created_at || body.creation || '—'}`. Карточка теперь содержит номер, сотрудника, инициатора, руководителя, сервисы, причину, дату создания, срок и кнопки `Согласовать`/`Отклонить`.
+
+**Проверка:** mock Bot API, заявка `AR-2026-00010`: `message_id=701`, `notification_sent_at` заполнен, mock-текст содержит `Заявка:`, `Создана:`, `Причина:`, обе кнопки; `hasBad=false`.
+
+### 3.4. Потеря `approver_telegram_id`
+
+**Проблема:** поле не передавалось через gRPC, поэтому UI показывал «Telegram не привязан», а проекция не знала ID.
+
+**Исправление:** добавлено поле в `AccessRequest` protobuf, конвертацию `domain → proto → domain`; UI получает `telegram_linked=true`.
+
+### 3.5. Справочник пользователей
+
+**Проблема:** стандартный `/api/resource/User` под service-аккаунтом возвращал только integration-пользователя; email `admin@example.com` конфликтовал с built-in Administrator.
+
+**Исправление:** серверный `list_users_for_integration`, `frappe.get_all` + роли + Telegram-поля; built-in `Administrator`/`Guest` исключены. Синхронизация: 4 пользователя, форма создания заполняется.
+
+### 3.6. Dashboard/analytics
+
+**Проблема:** 500 из-за nullable timestamptz и неверного числа аргументов SQL trend.
+
+**Исправление:** `pgtype.Timestamptz`, корректные args; dashboard отдаёт KPI/trend, analytics — by_service/by_approver. Проверено: total 9/10, pending/approved/rejected, trend 14.
+
+### 3.7. Frontend
+
+**Проблема:** Radix `Slot` падал при `Button asChild`, потому что в Slot передавались loader + children.
+
+**Исправление:** для `asChild` передаётся только `children`; production build и headless Chrome login/dashboard/requests/create/detail/analytics прошли без console errors.
+
+### 3.8. Nginx
+
+**Проблема:** после пересоздания gateway Nginx держал старый IP и проксировал в integration-service.
+
+**Исправление:** Docker DNS resolver + переменный `proxy_pass`; `/api/` работает после пересоздания.
+
+### 3.9. ERPNext webhooks
+
+**Проблема:** Activepieces получал 415 (нет `Content-Type`), Go получал 401 (сравнение не с тем секретом).
+
+**Исправление:** `Content-Type: application/json` в Webhook Headers; Go Integration Service сравнивает `ERPNEXT_WEBHOOK_SECRET`; HMAC проверяется. Webhook URL указывает на финальный Flow 1.
+
+### 3.10. Воспроизводимость Activepieces
+
+**Проблема:** при пустом volume не было `piece_metadata` для webhook piece, а cloud sync перегружал инстанс.
+
+**Исправление:** `activepieces/sql/webhook-piece.sql` + one-shot `ap-bootstrap`, который ждёт схему и идемпотентно применяет seed; `AP_PIECES_SYNC_MODE=NONE`.
+
+## 4. Новые Go-модули и зависимости
+
+| Сервис | Модуль | Ключевые зависимости | БД/миграции |
+|---|---|---|---|
+| api-gateway | `.../backend/api-gateway` | chi, jwt, redis, grpc, protobuf, uuid | нет |
+| request-service | `.../backend/request-service` | pgx, kafka-go, grpc, protobuf, jwt | да, embedded migrations |
+| integration-service | `.../backend/integration-service` | pgx, kafka-go, grpc, protobuf, chi | да, embedded migrations |
+| notification-service | `.../backend/notification-service` | pgx, kafka-go, chi, uuid | да, embedded migrations |
+
+Каждый сервис содержит только нужные ему пакеты; `go mod tidy` выполнен отдельно для каждого модуля. Общего `go.work` нет.
+
+## 5. Независимая сборка
+
+```bash
+cd backend/api-gateway
+go mod download && go test ./... -count=1 && go vet ./... && go build ./...
+
+cd ../request-service
+go mod download && go test ./... -count=1 && go vet ./... && go build ./...
+
+cd ../integration-service
+go mod download && go test ./... -count=1 && go vet ./... && go build ./...
+
+cd ../notification-service
+go mod download && go test ./... -count=1 && go vet ./... && go build ./...
+```
+
+Или:
+
+```bash
+cd backend
+make test-all
+make build-all
+make vet-all
+```
+
+Docker:
+
+```bash
+cd backend/api-gateway && docker build -t accessflow/api-gateway:local .
+cd ../request-service && docker build -t accessflow/request-service:local .
+cd ../integration-service && docker build -t accessflow/integration-service:local .
+cd ../notification-service && docker build -t accessflow/notification-service:local .
+```
+
+## 6. Docker Compose
+
+- `api-gateway` build context `./backend/api-gateway`;
+- `request-service` — `./backend/request-service`;
+- `integration-service` — `./backend/integration-service`;
+- `notification-service` — `./backend/notification-service`;
+- общий `migrate`-сервис удалён: каждый DB-сервис применяет встроенные миграции при старте под advisory lock;
+- healthchecks, networks, volumes, ports, Kafka/Redis/ERPNext env сохранены;
+- `ap-bootstrap` seed webhook piece.
+
+## 7. Проверки и результаты
+
+| Проверка | Статус | Детали |
+|---|---|---|
+| `gofmt` каждого сервиса | PASS | `gofmt -l` пуст |
+| `go vet` каждого сервиса | PASS | без ошибок |
+| `go test` каждого сервиса | PASS | все пакеты ok/\[no test files] |
+| `go build` каждого сервиса | PASS | 4 модуля |
+| Docker build каждого сервиса | PASS (first pass) | отдельные контексты; финальная пересборка выполняется |
+| Compose config | PASS | `docker compose config --quiet` |
+| Flow static checks | PASS | `scripts/check-flows.mjs` |
+| Mojibake check | PASS | `scripts/check-mojibake.mjs` |
+| Flow 1 mock | PASS | AR-2026-00010, message_id 701, UTF-8/date |
+| Flow 2 synthetic | PASS | AR-2026-00008 → Approved; AR-2026-00010 → Rejected |
+| Approve/Reject | PASS synthetic | AR-2026-00004/5/8 |
+| Повторный callback | PASS | AR-2026-00010 осталась Rejected |
+| Чужой Telegram user | PASS | 403/статус не меняется |
+| Idempotency create | PASS | `idempotent_replay=true`, AR-2026-00009; smoke test AR-2026-00012 |
+| Users API | PASS | 4 пользователя |\n| E2E smoke | PASS | login, dashboard, idempotent create, detail |
+| Dashboard/analytics | PASS | KPI/trend |
+| Frontend clean install/build | PASS | `rm -rf node_modules dist`, `npm ci`, `npm run build` |
+| UI headless | PASS | login + 5 страниц, 0 console errors |
+| Реальная отправка Telegram | **NOT VERIFIED** | нет `TELEGRAM_BOT_TOKEN`/HTTPS |
+| Реальный callback Telegram | **NOT VERIFIED** | нет бота/публичного webhook |
+| Kafka failover | **PARTIAL** | outbox; consumer offset errors на demo |
+| Public deployment / HTTPS | **NOT DONE** | нет ВМ/домена |
+| GitHub Projects live | **NOT DONE** | подготовлен CSV, нет аккаунта |
+
+## 8. Что требует внешних ресурсов
+
+1. `TELEGRAM_BOT_TOKEN`, username, bot URL.
+2. Публичный HTTPS-домен для Activepieces/Flow 2.
+3. Реальный Telegram ID руководителя.
+4. Ubuntu 22.04 VM с root (для публичной сдачи).
+5. GitHub Repository/Projects (создаёт пользователь).
+6. Ротация секретов, если `.env`/токены когда-либо попадали в архив/репозиторий.
+
+## 9. Остающиеся ограничения
+
+- Реальный Telegram E2E не выполнен; mock и synthetic callback — не то же самое, что живой бот.
+- Kafka consumer на demo-брокере пишет `unknown error reading partition`; outbox/reconciler защищают данные, но полный failover-тест не проведён.
+- Notification Service не отправлял реальные сообщения без токена.
+- Один Kafka-брокер, один экземпляр каждого сервиса.
+- Нет публичного HTTPS/nginx TLS; локальный compose использует HTTP.
+- Нет живого GitHub Projects (только CSV/инструкция).
+- Нет ERPNext Project/Task-демо (задачи ведутся в docs/TASKS и GitHub CSV).
+
+## 10. Оставшиеся действия для сдачи
+
+1. Создать Telegram-бота, заполнить `.env`, привязать approver, выполнить `node activepieces/scripts/setup-flows.mjs` и `setWebhook`.
+2. Развернуть на Ubuntu 22.04 с публичным доменом и TLS.
+3. Создать GitHub repo/Projects, импортировать `docs/github-projects.csv`, заполнить URL.
+4. Прогнать живой E2E: создать заявку → получить Telegram → Approve/Reject → увидеть обновление ERPNext/UI.
+5. Приложить доступы к ERPNext, Activepieces, боту и GitHub Projects.
+6. Проверить Kafka failover на реальном сервере.
+
+## 11. Файлы, изменённые в этом аудите
+
+- `backend/*/go.mod`, `go.sum`, `Dockerfile`, `Makefile`, `README.md`, `.env.example`;
+- `backend/*/internal/core/*` (локальные копии), `backend/*/migrations`, `backend/*/gen`, `backend/*/proto`;
+- `backend/Makefile`, `backend/README.md`;
+- `docker-compose.yml` (build contexts, удалён migrate);
+- `activepieces/flows/*.json` (UTF-8, дата, test seam);
+- `scripts/check-mojibake.mjs`, `scripts/check-flows.mjs`;
+- `.github/workflows/ci.yml`, root `Makefile`, root `README.md`;
+- `docs/*` (архитектура, деплой, задачи, этот отчёт).
+
+## 12. Проверочные команды (повторить перед сдачей)
+
+```bash
+docker compose config --quiet
+docker compose build
+docker compose up -d
+docker compose ps
+curl -s http://localhost:8080/api/method/ping
+curl -s http://localhost:18081/api/v1/health
+curl -s http://localhost:18082/healthz
+cd backend && make test-all && make build-all
+cd ../frontend && rm -rf node_modules dist && npm ci && npm run build
+cd .. && node scripts/check-mojibake.mjs && node scripts/check-flows.mjs
+```

@@ -56,6 +56,11 @@ class AccessRequest(Document):
             )
         if self.status not in VALID_STATUSES:
             frappe.throw(_("Unknown status: {0}").format(self.status))
+        if self.status in FINAL_STATUSES:
+            frappe.throw(
+                _("A new request cannot be created as {0}.").format(self.status),
+                frappe.PermissionError,
+            )
 
         self._fill_derived_fields()
         self._add_history(
@@ -120,7 +125,7 @@ class AccessRequest(Document):
         for fieldname in ("employee", "requester", "approver"):
             enabled = frappe.db.get_value("User", getattr(self, fieldname), "enabled")
             if not enabled:
-                frappe.throw(_("User {0} is disabled.").format(self[fieldname]))
+                frappe.throw(_("User {0} is disabled.").format(getattr(self, fieldname)))
 
         if not frappe.db.get_value("User", self.approver, "enabled"):
             frappe.throw(_("Approver is disabled."))

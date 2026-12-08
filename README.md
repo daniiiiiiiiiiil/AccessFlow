@@ -66,30 +66,19 @@ flowchart LR
 
 ```text
 .
-├── backend/                       # единый Go-модуль, service-oriented monorepo
-│   ├── api-gateway/
+├── backend/                       # только независимые Go-сервисы
+│   ├── api-gateway/               # собственные go.mod/go.sum/Dockerfile/README/Makefile
 │   │   ├── cmd/api-gateway/main.go
 │   │   ├── config/config.go
-│   │   └── internal/features/gateway/
-│   ├── request-service/
-│   │   ├── cmd/request-service/main.go
-│   │   ├── config/config.go
-│   │   └── internal/features/request/
-│   ├── integration-service/
-│   │   ├── cmd/integration-service/main.go
-│   │   ├── config/config.go
-│   │   └── internal/features/integration/
-│   ├── notification-service/
-│   │   ├── cmd/notification-service/main.go
-│   │   ├── config/config.go
-│   │   └── internal/features/notification/
-│   ├── internal/core/              # domain, auth, db, erpnext, kafka, store, telegram, convert
-│   ├── pkg/                        # config, httpx, grpcutil, logger
-│   ├── migrations/                 # SQL migrations + embed runner
-│   ├── proto/access/v1/            # protobuf contracts
-│   ├── gen/access/v1/              # generated Go code
-│   ├── go.mod / go.sum
-│   └── Dockerfile
+│   │   ├── internal/core/{auth,domain,convert}/
+│   │   ├── internal/features/gateway/
+│   │   ├── gen/access/v1/
+│   │   └── proto/access/v1/
+│   ├── request-service/           # собственные go.mod/go.sum/Dockerfile/migrations/README
+│   ├── integration-service/       # собственные go.mod/go.sum/Dockerfile/migrations/README
+│   ├── notification-service/      # собственные go.mod/go.sum/Dockerfile/migrations/README
+│   ├── Makefile                   # только оркестрация независимых команд
+│   └── README.md
 ├── erpnext/                        # custom Frappe app + custom image
 │   ├── custom_app/access_management/
 │   ├── Dockerfile
@@ -105,7 +94,7 @@ flowchart LR
 └── README.md
 ```
 
-Структура Backend сознательно использует **один Go-модуль и общие `internal/core`/`pkg`**: это уменьшает дублирование контрактов и упрощает запуск, при этом каждый сервис имеет собственные `cmd`, `config` и `features`.
+Backend разделён на **четыре независимых Go-модуля**. В корне `backend/` нет общего `go.mod`, `go.sum`, Dockerfile или `internal` — только каталоги сервисов, Makefile и README. Каждый сервис собирается, тестируется и запускается отдельно; подробности — в [backend/README.md](backend/README.md).
 
 ## Быстрый запуск через Docker
 
@@ -209,12 +198,18 @@ curl -s http://localhost/api/v1/requests \
 
 ```bash
 cd backend
-go test ./... -count=1
-go vet ./...
+make test-all
+make vet-all
+make build-all
 
 cd ../frontend
+rm -rf node_modules dist
 npm ci
 npm run build
+
+cd ..
+node scripts/check-mojibake.mjs
+node scripts/check-flows.mjs
 ```
 
 Сквозные сценарии и ограничения описаны в [docs/TESTING.md](docs/TESTING.md). Реальный Telegram E2E требует токена и HTTPS-домена; без них проверены:
@@ -234,6 +229,7 @@ npm run build
 - [docs/TESTING.md](docs/TESTING.md) — тесты и результаты.
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Ubuntu 22.04 / Docker.
 - [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) — итоговый отчёт.
+- [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md) — аудит, исправления и остаточные ограничения.
 - [docs/INTERVIEW_PREPARATION.md](docs/INTERVIEW_PREPARATION.md) — подготовка к собеседованию.
 - [docs/TASKS.md](docs/TASKS.md) — задачи и статусы.
 - [docs/ADR.md](docs/ADR.md) — архитектурные решения.

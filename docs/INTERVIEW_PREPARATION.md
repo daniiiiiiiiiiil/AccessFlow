@@ -290,7 +290,7 @@
 
 1. **Просто.** Описывает контейнеры, сети, volumes, healthchecks.
 2. **Технически.** Build contexts, env_file, depends_on conditions, named volumes, bridge network.
-3. **Пример.** `migrate` завершается, затем request/integration; frontend ждёт gateway healthy.
+3. **Пример.** Request Service и Integration Service применяют свои миграции при старте; frontend ждёт gateway healthy.
 4. **Доп. вопрос.** Почему ERPNext отдельный образ?
 5. **Ответ.** Нужно установить Python-app в bench env; mount не гарантирует импорт.
 
@@ -308,7 +308,7 @@
 2. **Технически.** Compose поднимает ERPNext/MariaDB/Redis, AP/Postgres, Kafka, Go, frontend; bootstrap создаёт site/app/roles/webhooks.
 3. **Пример.** `docs/DEPLOYMENT.md`.
 4. **Доп. вопрос.** Как обновлять?
-5. **Ответ.** `git pull`, build, up, migrate, setup-flows; бэкапы MariaDB/Postgres/AP.
+5. **Ответ.** `git pull`, build, up, setup-flows; миграции применяются сервисами при старте; бэкапы MariaDB/Postgres/AP.
 
 ### 36. Как работают Health Checks?
 

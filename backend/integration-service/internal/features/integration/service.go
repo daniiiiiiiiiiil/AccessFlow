@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	accessv1 "github.com/accessflow/access-management/backend/gen/access/v1"
-	"github.com/accessflow/access-management/backend/internal/core/domain"
-	"github.com/accessflow/access-management/backend/internal/core/erpnext"
-	"github.com/accessflow/access-management/backend/internal/core/kafka"
-	"github.com/accessflow/access-management/backend/internal/core/store"
-	"github.com/accessflow/access-management/backend/pkg/config"
+	accessv1 "github.com/accessflow/access-management/backend/integration-service/gen/access/v1"
+	"github.com/accessflow/access-management/backend/integration-service/internal/core/domain"
+	"github.com/accessflow/access-management/backend/integration-service/internal/core/erpnext"
+	"github.com/accessflow/access-management/backend/integration-service/internal/core/kafka"
+	"github.com/accessflow/access-management/backend/integration-service/internal/core/store"
+	"github.com/accessflow/access-management/backend/integration-service/pkg/config"
 )
 
 type Service struct {

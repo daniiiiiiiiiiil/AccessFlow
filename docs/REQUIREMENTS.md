@@ -110,7 +110,7 @@ Ubuntu 22.04, Docker, Docker Compose, Nginx, MariaDB (ERPNext), PostgreSQL (Go),
 
 - **Надёжность:** at-least-once Kafka + идемпотентные потребители; outbox; БД-очередь fallback-решений; retry с exponential backoff; таймауты.
 - **Безопасность:** JWT, RBAC, защита webhook, проверка Telegram `secret_token`, сверка approver/Telegram id, защита от SSRF (фиксированные URL), ограничение размера тела, rate limit, секреты только в env.
-- **Сопровождаемость:** единый Go module, слоистая структура, миграции, README, ADR, тесты.
+- **Сопровождаемость:** независимые Go-модули на каждый сервис, слоистая структура, собственные миграции, README, ADR, тесты.
 - **Наблюдаемость без переусложнения:** JSON-логи, request id, `/healthz`, `/readyz`, таблицы `integration_events`, `notification_attempts`. Без OpenTelemetry/Jaeger/Loki.
 - **Производительность:** индексы под фильтры и сортировку, пагинация, кэш не обязателен.
 

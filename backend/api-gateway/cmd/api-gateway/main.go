@@ -11,11 +11,11 @@ import (
 	"time"
 
 	"github.com/accessflow/access-management/backend/api-gateway/config"
+	accessv1 "github.com/accessflow/access-management/backend/api-gateway/gen/access/v1"
+	"github.com/accessflow/access-management/backend/api-gateway/internal/core/auth"
 	"github.com/accessflow/access-management/backend/api-gateway/internal/features/gateway"
-	accessv1 "github.com/accessflow/access-management/backend/gen/access/v1"
-	"github.com/accessflow/access-management/backend/internal/core/auth"
-	"github.com/accessflow/access-management/backend/pkg/grpcutil"
-	"github.com/accessflow/access-management/backend/pkg/logger"
+	"github.com/accessflow/access-management/backend/api-gateway/pkg/grpcutil"
+	"github.com/accessflow/access-management/backend/api-gateway/pkg/logger"
 	"github.com/redis/go-redis/v9"
 )
 

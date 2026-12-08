@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	accessv1 "github.com/accessflow/access-management/backend/gen/access/v1"
-	"github.com/accessflow/access-management/backend/internal/core/convert"
-	"github.com/accessflow/access-management/backend/internal/core/domain"
-	"github.com/accessflow/access-management/backend/internal/core/erpnext"
+	accessv1 "github.com/accessflow/access-management/backend/integration-service/gen/access/v1"
+	"github.com/accessflow/access-management/backend/integration-service/internal/core/convert"
+	"github.com/accessflow/access-management/backend/integration-service/internal/core/domain"
+	"github.com/accessflow/access-management/backend/integration-service/internal/core/erpnext"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

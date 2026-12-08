@@ -10,15 +10,16 @@ import (
 	"syscall"
 	"time"
 
-	accessv1 "github.com/accessflow/access-management/backend/gen/access/v1"
-	"github.com/accessflow/access-management/backend/internal/core/db"
-	"github.com/accessflow/access-management/backend/internal/core/kafka"
-	"github.com/accessflow/access-management/backend/internal/core/store"
-	"github.com/accessflow/access-management/backend/pkg/grpcutil"
-	"github.com/accessflow/access-management/backend/pkg/httpx"
-	"github.com/accessflow/access-management/backend/pkg/logger"
 	"github.com/accessflow/access-management/backend/request-service/config"
+	accessv1 "github.com/accessflow/access-management/backend/request-service/gen/access/v1"
+	"github.com/accessflow/access-management/backend/request-service/internal/core/db"
+	"github.com/accessflow/access-management/backend/request-service/internal/core/kafka"
+	"github.com/accessflow/access-management/backend/request-service/internal/core/store"
 	"github.com/accessflow/access-management/backend/request-service/internal/features/request"
+	"github.com/accessflow/access-management/backend/request-service/migrations"
+	"github.com/accessflow/access-management/backend/request-service/pkg/grpcutil"
+	"github.com/accessflow/access-management/backend/request-service/pkg/httpx"
+	"github.com/accessflow/access-management/backend/request-service/pkg/logger"
 )
 
 func main() {
@@ -38,6 +39,10 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
+	if err := migrations.Run(ctx, pool); err != nil {
+		log.Error("database migration failed", "error", err)
+		os.Exit(1)
+	}
 	st := store.New(pool)
 
 	integrationConn, err := grpcutil.Dial(ctx, cfg.IntegrationServiceAddr, cfg.InternalToken)

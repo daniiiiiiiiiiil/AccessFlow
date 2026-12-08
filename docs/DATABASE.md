@@ -228,4 +228,4 @@ Worker Integration Service забирает до 20 intents с `FOR UPDATE SKIP 
 
 ## 6. Миграции
 
-`backend/migrations/sql/0001_init.sql`, встроенный runner (`backend/migrations/migrate.go`) применяет файлы по порядку под advisory lock `721337401`. Отдельный контейнер `migrate` запускается до Go-сервисов и завершается с кодом 0.
+`backend/<service>/migrations/sql/0001_init.sql`; каждый DB-сервис имеет собственный embed-runner и применяет миграции при старте под advisory lock `721337401`. Отдельного общего `migrate`-контейнера больше нет.

@@ -31,10 +31,6 @@ x-erpnext-env: &erpnext_env
   SOCKETIO_PORT: "9000"
   FRAPPE_SITE_NAME_HEADER: ${ERPNEXT_SITE_NAME:-frontend}
 
-x-go-build: &go_build
-  context: ./backend
-  dockerfile: Dockerfile
-
 x-go-env: &go_env
   APP_ENV: ${APP_ENV:-development}
   LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -542,23 +538,10 @@ services:
     networks: [accessflow]
     restart: "no"
 
-  migrate:
-    build: *go_build
-    command: ["/app/migrate"]
-    env_file: [.env]
-    environment:
-      <<: *go_env
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks: [accessflow]
-    restart: "no"
-
   api-gateway:
     build:
-      context: ./backend
+      context: ./backend/api-gateway
       dockerfile: Dockerfile
-      target: api-gateway
     env_file: [.env]
     environment:
       <<: *go_env
@@ -586,9 +569,8 @@ services:
 
   request-service:
     build:
-      context: ./backend
+      context: ./backend/request-service
       dockerfile: Dockerfile
-      target: request-service
     env_file: [.env]
     environment:
       <<: *go_env
@@ -596,8 +578,6 @@ services:
       GRPC_PORT: "9091"
       INTEGRATION_SERVICE_ADDR: integration-service:9092
     depends_on:
-      migrate:
-        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       postgres:
@@ -617,17 +597,14 @@ services:
 
   integration-service:
     build:
-      context: ./backend
+      context: ./backend/integration-service
       dockerfile: Dockerfile
-      target: integration-service
     env_file: [.env]
     environment:
       <<: *go_env
       APP_PORT: "8080"
       GRPC_PORT: "9092"
     depends_on:
-      migrate:
-        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       postgres:
@@ -647,16 +624,13 @@ services:
 
   notification-service:
     build:
-      context: ./backend
+      context: ./backend/notification-service
       dockerfile: Dockerfile
-      target: notification-service
     env_file: [.env]
     environment:
       <<: *go_env
       APP_PORT: "8080"
     depends_on:
-      migrate:
-        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       postgres:

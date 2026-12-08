@@ -198,7 +198,7 @@ sequenceDiagram
 
 ## 5. gRPC контракты
 
-Пакет `access.v1`, файл `backend/proto/access/v1/access.proto`.
+Пакет `access.v1`; каждый сервис, использующий gRPC, хранит собственные `proto/access/v1/access.proto` и сгенерированный `gen/access/v1` внутри своего модуля. Общего контрактного модуля и общих `internal`-пакетов нет.
 
 - `RequestService`:
   - `CreateAccessRequest`, `GetAccessRequest`, `ListAccessRequests`

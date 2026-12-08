@@ -4,7 +4,7 @@
 package config
 
 import (
-	shared "github.com/accessflow/access-management/backend/pkg/config"
+	shared "github.com/accessflow/access-management/backend/api-gateway/pkg/config"
 )
 
 type Config = shared.Config

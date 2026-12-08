@@ -112,7 +112,22 @@ curl -s http://localhost/api/v1/auth/login \
 - `Idempotency-Key` при создании: повтор вернул `idempotent_replay=true`, тот же `AR-2026-00009`.
 - `GET /api/v1/users` вернул 4 профиля после исправления серверного `list_users_for_integration`.
 
-## 5. Проверка Frontend
+## 4.1. Проверка после рефакторинга Backend
+
+- `backend/` содержит четыре независимых модуля; в корне нет общего `go.mod`, `go.sum`, Dockerfile, `internal`, `pkg`, `cmd`, `migrations`.
+- Для каждого сервиса отдельно выполнены `gofmt`, `go vet`, `go test ./...`, `go build ./...` — без ошибок.
+- Docker Compose собирает каждый сервис из собственного build context.
+- MariaDB/PostgreSQL миграции применяются каждым DB-сервисом при старте под advisory lock; отдельный `migrate`-сервис удалён.
+- Импорт-сканер не обнаружил зависимостей от `internal` другого сервиса.
+
+## 4.2. Проверка Activepieces после исправления кодировки
+
+- `scripts/check-mojibake.mjs` — PASS; mojibake и U+FFFD не найдены.
+- `scripts/check-flows.mjs` — PASS; проверены `sendMessage`, inline keyboard, callback_data, дата создания, secret token, approver/message checks, `decide_access_request`, `answerCallbackQuery`, fallback.
+- Flow 1 с mock Bot API: `AR-2026-00010`, `message_id=701`, `notification_sent_at` заполнен, в тексте есть `Заявка:`, `Создана:`, `Причина:`, обе кнопки; mojibake нет.
+- Flow 2: `AR-2026-00008` переведена в **Approved**, `AR-2026-00010` — в **Rejected** после synthetic callback через реальный Activepieces; Flow run `SUCCEEDED`.
+
+## 4.3. E2E smoke\n\n`tests/e2e/smoke.ps1` проверяет login, dashboard, идемпотентное создание (`AR-2026-00012`) и detail. Результат: `SMOKE TEST PASSED`.\n\n## 5. Проверка Frontend
 
 ```bash
 cd frontend

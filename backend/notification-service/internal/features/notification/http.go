@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/accessflow/access-management/backend/pkg/httpx"
+	"github.com/accessflow/access-management/backend/notification-service/pkg/httpx"
 	"github.com/go-chi/chi/v5"
 )
 

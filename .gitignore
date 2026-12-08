@@ -11,7 +11,11 @@ deployments/runtime/
 
 # Build artifacts
 backend/bin/
-backend/coverage`nbackend/coverage.out
+backend/coverage
+backend/coverage.out
+backend/*/coverage.out
+backend/*/app
+backend/*/*.test
 .gocache*/
 .npm-cache/
 .tmp/

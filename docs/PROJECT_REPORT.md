@@ -42,16 +42,29 @@ ERPNext → Integration Service → Kafka → Request Service
 - **Activepieces** — два Flow: webhook → Telegram, callback → ERPNext.
 - **ERPNext** — DocType, роли, права, state machine, webhooks, server methods.
 
-Backend организован как service-oriented monorepo:
+Backend разделён на **четыре независимых Go-модуля**. В корне `backend/` нет общего `go.mod`, `go.sum`, Dockerfile или `internal`: только `api-gateway/`, `request-service/`, `integration-service/`, `notification-service/`, Makefile и README.
+
+Каждый сервис имеет собственные:
 
 ```text
-backend/<service>/cmd|config|internal/features
-backend/internal/core/{domain,auth,db,erpnext,kafka,store,telegram,convert}
-backend/pkg/{config,grpcutil,httpx,logger}
-backend/migrations, backend/proto, backend/gen
+backend/<service>/
+├── cmd/<service>/main.go
+├── config/
+├── internal/core/{domain,ports,grpc,kafka,cache,metrics,telemetry,...}/
+├── internal/features/<feature>/{repository,service.go,transport}/
+├── migrations/        # если сервис использует PostgreSQL
+├── proto/ + gen/      # если сервис использует gRPC
+├── pkg/               # только реально нужные пакеты
+├── tests/
+├── go.mod
+├── go.sum
+├── Dockerfile
+├── Makefile
+├── .env.example
+└── README.md
 ```
 
-Это близко к предложенному шаблону: `cmd`, `config`, `internal/core`, `features`, `migrations`, `proto`, `pkg`, Dockerfile. Один Go-модуль уменьшает дублирование контрактов; каждый сервис имеет отдельный `cmd` и Docker target.
+Сервисы не импортируют `internal` друг друга. Контракты gRPC дублируются как сгенерированные локальные пакеты; это осознанная изоляция. Docker Compose собирает каждый образ из собственного build context. Подробности и команды независимой сборки — в [backend/README.md](../backend/README.md).
 
 Подробно: [ARCHITECTURE.md](ARCHITECTURE.md), [ADR.md](ADR.md).
 
@@ -97,7 +110,7 @@ backend/migrations, backend/proto, backend/gen
 
 ### Go Backend
 
-- 4 сервиса + migrate, Docker targets.
+- 4 независимых сервиса, собственные Dockerfile и миграции.
 - REST: login/me/logout, requests CRUD/list/sync, dashboard, analytics, users, services.
 - JWT HS256, RBAC, Redis rate limit/denylist.
 - gRPC контракты `access.v1`, internal token, deadlines.

@@ -33,7 +33,7 @@
 | T-26 | 6. Backend | Integration Service + ERPNext client | Critical | login/create/webhook/fallback | Done | T-23 | integration-service |
 | T-27 | 6. Backend | Notification Service | Medium | итоговые чеки, идемпотентность | Testing | T-23 | код/тест; реальный Telegram не отправлен |
 | T-28 | 6. Backend | gRPC контракты и кодогенерация | High | `protoc` + вызовы | Done | T-04 | `proto/gen` |
-| T-29 | 6. Backend | PostgreSQL миграции/индексы | High | migrate exit 0 | Done | T-25 | `0001_init.sql` |
+| T-29 | 6. Backend | PostgreSQL миграции/индексы | High | миграции применяются при старте сервисов, exit 0 | Done | T-25 | `0001_init.sql` в каждом DB-сервисе |
 | T-30 | 6. Backend | Outbox + Kafka producer/consumer | High | события не теряются при сбое | Review | T-25,T-07 | outbox реализован; consumer errors на demo-брокере |
 | T-31 | 6. Backend | Idempotency-Key создания | High | повтор возвращает ту же заявку | Done | T-25 | `idempotency_keys` + ERP key |
 | T-32 | 6. Backend | Durable fallback decision | High | 202 + retry worker | Done | T-26 | `decision_intents` |
@@ -75,3 +75,12 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 - Telegram numeric user id руководителя.
 - GitHub Repository URL / GitHub Projects URL после создания.
 - (Опционально) Ubuntu VM с root для production-развёртывания.
+| T-55 | 13. Рефакторинг | Разделить Backend на независимые Go-модули | Critical | У каждого сервиса свои go.mod/go.sum/Dockerfile/Makefile/README; нет общих internal | Done | T-54 | 4 модуля, независимые build/test OK |
+| T-56 | 13. Рефакторинг | Исправить mojibake в Activepieces Flow | Critical | Русский текст корректен, автоматическая проверка | Done | T-20 | `scripts/check-mojibake.mjs` |
+| T-57 | 13. Рефакторинг | Добавить дату создания в Telegram-карточку | High | Карточка содержит номер, сотрудника, ресурс, причину, дату, кнопки | Done | T-18 | шаблон Flow 1 |
+| T-58 | 13. Рефакторинг | Независимые Dockerfile и Compose build contexts | Critical | `docker compose build` из каждой директории | Testing | T-55 | сборка выполняется |
+| T-59 | 13. Рефакторинг | Чистая установка Frontend | High | `npm ci` + `npm run build` с нуля | Done | T-34 | build PASS |
+| T-60 | 13. Рефакторинг | Повторный E2E после рефакторинга | Critical | UI/API/Flow работают на новых образах | Done | T-55 | smoke PASS, Flow 2 PASS |
+| T-61 | 13. Рефакторинг | FINAL_AUDIT и чистый ZIP | High | Аудит, ограничения, архив без секретов | In Progress | T-55 | — |
+| T-62 | 13. Рефакторинг | Secret/architecture final scan | High | Нет .env, кросс-импортов, общих модулей | Review | T-55 | — |
+| T-63 | 13. Рефакторинг | Обновить GitHub Projects CSV | Medium | Задачи refactor/encoding включены | Done | T-55 | docs/github-projects.csv |

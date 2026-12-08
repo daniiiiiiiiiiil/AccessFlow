@@ -10,13 +10,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/accessflow/access-management/backend/internal/core/db"
-	"github.com/accessflow/access-management/backend/internal/core/kafka"
-	"github.com/accessflow/access-management/backend/internal/core/store"
-	"github.com/accessflow/access-management/backend/internal/core/telegram"
 	"github.com/accessflow/access-management/backend/notification-service/config"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/db"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/kafka"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/store"
+	"github.com/accessflow/access-management/backend/notification-service/internal/core/telegram"
 	"github.com/accessflow/access-management/backend/notification-service/internal/features/notification"
-	"github.com/accessflow/access-management/backend/pkg/logger"
+	"github.com/accessflow/access-management/backend/notification-service/migrations"
+	"github.com/accessflow/access-management/backend/notification-service/pkg/logger"
 )
 
 func main() {
@@ -36,6 +37,10 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
+	if err := migrations.Run(ctx, pool); err != nil {
+		log.Error("database migration failed", "error", err)
+		os.Exit(1)
+	}
 	st := store.New(pool)
 	client := telegram.New(cfg.TelegramBotToken)
 	if !client.Enabled() {

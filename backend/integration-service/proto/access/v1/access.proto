@@ -1,0 +1,312 @@
+syntax = "proto3";
+
+package access.v1;
+
+option go_package = "github.com/accessflow/access-management/backend/gen/access/v1;accessv1";
+
+// ---------------------------------------------------------------------------
+// Shared types
+// ---------------------------------------------------------------------------
+message User {
+  string name = 1;
+  string email = 2;
+  string full_name = 3;
+  repeated string roles = 4;
+  string telegram_user_id = 5;
+  string telegram_chat_id = 6;
+  bool telegram_linked = 7;
+  bool enabled = 8;
+}
+
+message Service {
+  string code = 1;
+  string name = 2;
+  string category = 3;
+  bool active = 4;
+}
+
+message ServiceRef {
+  string code = 1;
+  string name = 2;
+}
+
+message HistoryEntry {
+  string timestamp = 1;
+  string action = 2;
+  string actor = 3;
+  string source = 4;
+  string comment = 5;
+}
+
+message AccessRequest {
+  string id = 1;
+  string request_id = 2;
+  string employee = 3;
+  string employee_name = 4;
+  string requester = 5;
+  string requester_name = 6;
+  string approver = 7;
+  string approver_name = 8;
+  repeated ServiceRef services = 9;
+  string reason = 10;
+  string start_date = 11;
+  string end_date = 12;
+  string status = 13;
+  string created_at = 14;
+  string approved_at = 15;
+  string rejected_at = 16;
+  string decision_comment = 17;
+  string decision_by = 18;
+  string decision_source = 19;
+  string telegram_message_id = 20;
+  string telegram_chat_id = 21;
+  string notification_sent_at = 22;
+  repeated HistoryEntry history = 23;
+  string last_synced_at = 24;
+  string erp_updated_at = 25;
+  bool telegram_linked = 26;
+  string approver_telegram_id = 27;
+}
+
+message CreateAccessRequestRequest {
+  string employee = 1;
+  string approver = 2;
+  repeated string services = 3;
+  string reason = 4;
+  string start_date = 5;
+  string end_date = 6;
+  string requester = 7;
+  string idempotency_key = 8;
+}
+
+message CreateAccessRequestResponse {
+  AccessRequest request = 1;
+  bool telegram_linked = 2;
+  bool idempotent_replay = 3;
+}
+
+message GetAccessRequestRequest {
+  string request_id = 1;
+  string viewer = 2;
+  repeated string roles = 3;
+  bool force_refresh = 4;
+}
+
+message ListAccessRequestsRequest {
+  string viewer = 1;
+  repeated string roles = 2;
+  string status = 3;
+  string search = 4;
+  string employee = 5;
+  string approver = 6;
+  int32 page = 7;
+  int32 page_size = 8;
+  string sort_by = 9;
+  string sort_dir = 10;
+}
+
+message ListAccessRequestsResponse {
+  repeated AccessRequest requests = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+  int32 total_pages = 5;
+}
+
+message SyncAccessRequestRequest {
+  string request_id = 1;
+  string actor = 2;
+}
+
+message SyncAccessRequestResponse {
+  AccessRequest request = 1;
+  bool created = 2;
+  bool changed = 3;
+}
+
+message SyncAllRequest {
+  string actor = 1;
+}
+
+message SyncAllResponse {
+  int32 fetched = 1;
+  int32 created = 2;
+  int32 updated = 3;
+  int32 unchanged = 4;
+  string synced_at = 5;
+}
+
+message DashboardStatsRequest {
+  string viewer = 1;
+  repeated string roles = 2;
+}
+
+message StatusCount {
+  string status = 1;
+  int64 count = 2;
+}
+
+message TrendPoint {
+  string date = 1;
+  int64 created = 2;
+  int64 approved = 3;
+  int64 rejected = 4;
+}
+
+message DashboardStats {
+  int64 total = 1;
+  int64 pending = 2;
+  int64 approved = 3;
+  int64 rejected = 4;
+  double average_approval_hours = 5;
+  repeated StatusCount by_status = 6;
+  repeated TrendPoint trend = 7;
+  string last_synced_at = 8;
+}
+
+message AnalyticsRequest {
+  string viewer = 1;
+  repeated string roles = 2;
+  int32 days = 3;
+}
+
+message ServiceCount {
+  string code = 1;
+  string name = 2;
+  int64 count = 3;
+}
+
+message ApproverCount {
+  string approver = 1;
+  string approver_name = 2;
+  int64 count = 3;
+  double average_hours = 4;
+}
+
+message Analytics {
+  repeated ServiceCount by_service = 1;
+  repeated ApproverCount by_approver = 2;
+  repeated TrendPoint trend = 3;
+  double average_approval_hours = 4;
+  int64 total = 5;
+}
+
+message ListUsersRequest {
+  string viewer = 1;
+  repeated string roles = 2;
+  string search = 3;
+  string role = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+message ListUsersResponse {
+  repeated User users = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message ListServicesRequest {}
+
+message ListServicesResponse {
+  repeated Service services = 1;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  string status = 1;
+  string service = 2;
+  string version = 3;
+  string detail = 4;
+}
+
+// ---------------------------------------------------------------------------
+// Request Service
+// ---------------------------------------------------------------------------
+service RequestService {
+  rpc CreateAccessRequest(CreateAccessRequestRequest) returns (CreateAccessRequestResponse);
+  rpc GetAccessRequest(GetAccessRequestRequest) returns (AccessRequest);
+  rpc ListAccessRequests(ListAccessRequestsRequest) returns (ListAccessRequestsResponse);
+  rpc SyncAccessRequest(SyncAccessRequestRequest) returns (SyncAccessRequestResponse);
+  rpc SyncAll(SyncAllRequest) returns (SyncAllResponse);
+  rpc GetDashboardStats(DashboardStatsRequest) returns (DashboardStats);
+  rpc GetAnalytics(AnalyticsRequest) returns (Analytics);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc ListServices(ListServicesRequest) returns (ListServicesResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+// ---------------------------------------------------------------------------
+// Integration Service
+// ---------------------------------------------------------------------------
+message AuthenticateRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message AuthenticateResponse {
+  User user = 1;
+  string message = 2;
+}
+
+message CreateErpAccessRequestRequest {
+  string employee = 1;
+  string approver = 2;
+  repeated string services = 3;
+  string reason = 4;
+  string start_date = 5;
+  string end_date = 6;
+  string requester = 7;
+  string idempotency_key = 8;
+}
+
+message ErpAccessRequest {
+  AccessRequest request = 1;
+  bool telegram_linked = 2;
+}
+
+message GetErpAccessRequestRequest {
+  string request_id = 1;
+}
+
+message ListErpAccessRequestsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string status = 3;
+  string search = 4;
+  string employee = 5;
+  string approver = 6;
+  string sort_by = 7;
+  string sort_dir = 8;
+}
+
+message ListErpAccessRequestsResponse {
+  repeated AccessRequest requests = 1;
+  int64 total = 2;
+}
+
+message ListErpUsersRequest {
+  string search = 1;
+}
+
+message ListErpUsersResponse {
+  repeated User users = 1;
+}
+
+message ListErpServicesRequest {}
+
+message ListErpServicesResponse {
+  repeated Service services = 1;
+}
+
+service IntegrationService {
+  rpc Authenticate(AuthenticateRequest) returns (AuthenticateResponse);
+  rpc CreateErpAccessRequest(CreateErpAccessRequestRequest) returns (ErpAccessRequest);
+  rpc GetErpAccessRequest(GetErpAccessRequestRequest) returns (ErpAccessRequest);
+  rpc ListErpAccessRequests(ListErpAccessRequestsRequest) returns (ListErpAccessRequestsResponse);
+  rpc ListErpUsers(ListErpUsersRequest) returns (ListErpUsersResponse);
+  rpc ListErpServices(ListErpServicesRequest) returns (ListErpServicesResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}

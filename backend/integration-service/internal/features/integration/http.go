@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/accessflow/access-management/backend/internal/core/domain"
-	"github.com/accessflow/access-management/backend/pkg/config"
-	"github.com/accessflow/access-management/backend/pkg/httpx"
+	"github.com/accessflow/access-management/backend/integration-service/internal/core/domain"
+	"github.com/accessflow/access-management/backend/integration-service/pkg/config"
+	"github.com/accessflow/access-management/backend/integration-service/pkg/httpx"
 	"github.com/go-chi/chi/v5"
 )
 

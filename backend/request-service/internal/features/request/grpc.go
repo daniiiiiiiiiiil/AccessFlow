@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	accessv1 "github.com/accessflow/access-management/backend/gen/access/v1"
-	"github.com/accessflow/access-management/backend/internal/core/domain"
+	accessv1 "github.com/accessflow/access-management/backend/request-service/gen/access/v1"
+	"github.com/accessflow/access-management/backend/request-service/internal/core/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

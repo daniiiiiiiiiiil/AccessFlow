@@ -49,7 +49,7 @@ docker compose logs -f erpnext-bootstrap
 2. `erpnext-configurator` пишет common config.
 3. `erpnext-create-site` создаёт site `frontend` (идемпотентно).
 4. `erpnext-bootstrap` устанавливает `access_management`, создаёт роли/пользователей/сервисы/webhooks.
-5. `migrate` применяет SQL.
+5. Каждый сервис с PostgreSQL применяет встроенные миграции при старте (advisory lock исключает гонку).
 6. `kafka-init` создаёт топики.
 7. Go-сервисы становятся healthy.
 8. `frontend` поднимает Nginx.
@@ -216,7 +216,6 @@ docker compose logs -f ap-app ap-worker
 git pull
 docker compose build
 docker compose up -d
-docker compose run --rm --no-deps migrate
 node activepieces/scripts/setup-flows.mjs
 ```
 
