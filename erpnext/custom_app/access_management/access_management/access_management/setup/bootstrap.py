@@ -419,32 +419,46 @@ def run() -> dict:
     _ensure_roles()
     _ensure_custom_fields()
 
+    seed_demo = _env("SEED_DEMO_DATA", "true").lower() in {"1", "true", "yes"}
     demo_password = _env("DEMO_PASSWORD")
     requester_email = _env("DEMO_REQUESTER_EMAIL", "requester@example.com")
     approver_email = _env("DEMO_APPROVER_EMAIL", "approver@example.com")
-    admin_email = _env("DEMO_ADMIN_EMAIL", "admin@example.com")
 
-    _ensure_user(requester_email, "Demo Requester", ["Access Requester"], demo_password)
-    _ensure_user(
-        approver_email,
-        "Demo Approver",
-        ["Access Requester", "Access Approver"],
-        demo_password,
-        telegram_user_id=_env("DEMO_APPROVER_TELEGRAM_ID"),
-        telegram_chat_id=_env("DEMO_APPROVER_TELEGRAM_CHAT_ID"),
-    )
+    # The starting administrator is infrastructure, not demo data. It must
+    # exist even when SEED_DEMO_DATA=false.
+    admin_email = _env("ADMIN_EMAIL", _env("DEMO_ADMIN_EMAIL", "admin@example.com"))
+    admin_password = _env("ADMIN_PASSWORD", _env("DEMO_ADMIN_PASSWORD", demo_password))
+    if not admin_email:
+        raise RuntimeError("ADMIN_EMAIL must not be empty")
+    if not admin_password:
+        raise RuntimeError("ADMIN_PASSWORD (or DEMO_PASSWORD fallback) must be set")
     _ensure_user(
         admin_email,
-        "Demo Administrator",
-        ["Access Admin", "System Manager"],
-        demo_password,
+        _env("ADMIN_FULL_NAME", "AccessFlow Administrator"),
+        ["Access Admin", "Access Requester"],
+        admin_password,
+        telegram_user_id=_env("ADMIN_TELEGRAM_ID"),
+        telegram_chat_id=_env("ADMIN_TELEGRAM_CHAT_ID"),
     )
-    _ensure_user(
-        "Administrator",
-        "Administrator",
-        ["Access Admin"],
-        None,
-    )
+
+    if seed_demo:
+        _ensure_user(requester_email, "Demo Requester", ["Access Requester"], demo_password)
+        _ensure_user(
+            approver_email,
+            "Demo Approver",
+            ["Access Requester", "Access Approver"],
+            demo_password,
+            telegram_user_id=_env("DEMO_APPROVER_TELEGRAM_ID"),
+            telegram_chat_id=_env("DEMO_APPROVER_TELEGRAM_CHAT_ID"),
+        )
+        _ensure_user(
+            "Administrator",
+            "Administrator",
+            ["Access Admin"],
+            None,
+        )
+    else:
+        _log("Demo users and requests disabled (SEED_DEMO_DATA=false)")
 
     integration_email = _env("ERPNEXT_INTEGRATION_USER", "integration@example.com")
     _ensure_user(

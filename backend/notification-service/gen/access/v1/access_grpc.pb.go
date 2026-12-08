@@ -27,6 +27,7 @@ const (
 	RequestService_GetDashboardStats_FullMethodName   = "/access.v1.RequestService/GetDashboardStats"
 	RequestService_GetAnalytics_FullMethodName        = "/access.v1.RequestService/GetAnalytics"
 	RequestService_ListUsers_FullMethodName           = "/access.v1.RequestService/ListUsers"
+	RequestService_UpsertUser_FullMethodName          = "/access.v1.RequestService/UpsertUser"
 	RequestService_ListServices_FullMethodName        = "/access.v1.RequestService/ListServices"
 	RequestService_Health_FullMethodName              = "/access.v1.RequestService/Health"
 )
@@ -47,6 +48,7 @@ type RequestServiceClient interface {
 	GetDashboardStats(ctx context.Context, in *DashboardStatsRequest, opts ...grpc.CallOption) (*DashboardStats, error)
 	GetAnalytics(ctx context.Context, in *AnalyticsRequest, opts ...grpc.CallOption) (*Analytics, error)
 	ListUsers(ctx context.Context, in *ListUsersRequest, opts ...grpc.CallOption) (*ListUsersResponse, error)
+	UpsertUser(ctx context.Context, in *UpsertUserRequest, opts ...grpc.CallOption) (*UpsertUserResponse, error)
 	ListServices(ctx context.Context, in *ListServicesRequest, opts ...grpc.CallOption) (*ListServicesResponse, error)
 	Health(ctx context.Context, in *HealthRequest, opts ...grpc.CallOption) (*HealthResponse, error)
 }
@@ -139,6 +141,16 @@ func (c *requestServiceClient) ListUsers(ctx context.Context, in *ListUsersReque
 	return out, nil
 }
 
+func (c *requestServiceClient) UpsertUser(ctx context.Context, in *UpsertUserRequest, opts ...grpc.CallOption) (*UpsertUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpsertUserResponse)
+	err := c.cc.Invoke(ctx, RequestService_UpsertUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *requestServiceClient) ListServices(ctx context.Context, in *ListServicesRequest, opts ...grpc.CallOption) (*ListServicesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListServicesResponse)
@@ -175,6 +187,7 @@ type RequestServiceServer interface {
 	GetDashboardStats(context.Context, *DashboardStatsRequest) (*DashboardStats, error)
 	GetAnalytics(context.Context, *AnalyticsRequest) (*Analytics, error)
 	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
+	UpsertUser(context.Context, *UpsertUserRequest) (*UpsertUserResponse, error)
 	ListServices(context.Context, *ListServicesRequest) (*ListServicesResponse, error)
 	Health(context.Context, *HealthRequest) (*HealthResponse, error)
 	mustEmbedUnimplementedRequestServiceServer()
@@ -210,6 +223,9 @@ func (UnimplementedRequestServiceServer) GetAnalytics(context.Context, *Analytic
 }
 func (UnimplementedRequestServiceServer) ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUsers not implemented")
+}
+func (UnimplementedRequestServiceServer) UpsertUser(context.Context, *UpsertUserRequest) (*UpsertUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpsertUser not implemented")
 }
 func (UnimplementedRequestServiceServer) ListServices(context.Context, *ListServicesRequest) (*ListServicesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListServices not implemented")
@@ -382,6 +398,24 @@ func _RequestService_ListUsers_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RequestService_UpsertUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpsertUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RequestServiceServer).UpsertUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RequestService_UpsertUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RequestServiceServer).UpsertUser(ctx, req.(*UpsertUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _RequestService_ListServices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListServicesRequest)
 	if err := dec(in); err != nil {
@@ -458,6 +492,10 @@ var RequestService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _RequestService_ListUsers_Handler,
 		},
 		{
+			MethodName: "UpsertUser",
+			Handler:    _RequestService_UpsertUser_Handler,
+		},
+		{
 			MethodName: "ListServices",
 			Handler:    _RequestService_ListServices_Handler,
 		},
@@ -476,6 +514,7 @@ const (
 	IntegrationService_GetErpAccessRequest_FullMethodName    = "/access.v1.IntegrationService/GetErpAccessRequest"
 	IntegrationService_ListErpAccessRequests_FullMethodName  = "/access.v1.IntegrationService/ListErpAccessRequests"
 	IntegrationService_ListErpUsers_FullMethodName           = "/access.v1.IntegrationService/ListErpUsers"
+	IntegrationService_UpsertUser_FullMethodName             = "/access.v1.IntegrationService/UpsertUser"
 	IntegrationService_ListErpServices_FullMethodName        = "/access.v1.IntegrationService/ListErpServices"
 	IntegrationService_Health_FullMethodName                 = "/access.v1.IntegrationService/Health"
 )
@@ -489,6 +528,7 @@ type IntegrationServiceClient interface {
 	GetErpAccessRequest(ctx context.Context, in *GetErpAccessRequestRequest, opts ...grpc.CallOption) (*ErpAccessRequest, error)
 	ListErpAccessRequests(ctx context.Context, in *ListErpAccessRequestsRequest, opts ...grpc.CallOption) (*ListErpAccessRequestsResponse, error)
 	ListErpUsers(ctx context.Context, in *ListErpUsersRequest, opts ...grpc.CallOption) (*ListErpUsersResponse, error)
+	UpsertUser(ctx context.Context, in *UpsertUserRequest, opts ...grpc.CallOption) (*UpsertUserResponse, error)
 	ListErpServices(ctx context.Context, in *ListErpServicesRequest, opts ...grpc.CallOption) (*ListErpServicesResponse, error)
 	Health(ctx context.Context, in *HealthRequest, opts ...grpc.CallOption) (*HealthResponse, error)
 }
@@ -551,6 +591,16 @@ func (c *integrationServiceClient) ListErpUsers(ctx context.Context, in *ListErp
 	return out, nil
 }
 
+func (c *integrationServiceClient) UpsertUser(ctx context.Context, in *UpsertUserRequest, opts ...grpc.CallOption) (*UpsertUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpsertUserResponse)
+	err := c.cc.Invoke(ctx, IntegrationService_UpsertUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *integrationServiceClient) ListErpServices(ctx context.Context, in *ListErpServicesRequest, opts ...grpc.CallOption) (*ListErpServicesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListErpServicesResponse)
@@ -580,6 +630,7 @@ type IntegrationServiceServer interface {
 	GetErpAccessRequest(context.Context, *GetErpAccessRequestRequest) (*ErpAccessRequest, error)
 	ListErpAccessRequests(context.Context, *ListErpAccessRequestsRequest) (*ListErpAccessRequestsResponse, error)
 	ListErpUsers(context.Context, *ListErpUsersRequest) (*ListErpUsersResponse, error)
+	UpsertUser(context.Context, *UpsertUserRequest) (*UpsertUserResponse, error)
 	ListErpServices(context.Context, *ListErpServicesRequest) (*ListErpServicesResponse, error)
 	Health(context.Context, *HealthRequest) (*HealthResponse, error)
 	mustEmbedUnimplementedIntegrationServiceServer()
@@ -606,6 +657,9 @@ func (UnimplementedIntegrationServiceServer) ListErpAccessRequests(context.Conte
 }
 func (UnimplementedIntegrationServiceServer) ListErpUsers(context.Context, *ListErpUsersRequest) (*ListErpUsersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListErpUsers not implemented")
+}
+func (UnimplementedIntegrationServiceServer) UpsertUser(context.Context, *UpsertUserRequest) (*UpsertUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpsertUser not implemented")
 }
 func (UnimplementedIntegrationServiceServer) ListErpServices(context.Context, *ListErpServicesRequest) (*ListErpServicesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListErpServices not implemented")
@@ -724,6 +778,24 @@ func _IntegrationService_ListErpUsers_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _IntegrationService_UpsertUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpsertUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IntegrationServiceServer).UpsertUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IntegrationService_UpsertUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IntegrationServiceServer).UpsertUser(ctx, req.(*UpsertUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _IntegrationService_ListErpServices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListErpServicesRequest)
 	if err := dec(in); err != nil {
@@ -786,6 +858,10 @@ var IntegrationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListErpUsers",
 			Handler:    _IntegrationService_ListErpUsers_Handler,
+		},
+		{
+			MethodName: "UpsertUser",
+			Handler:    _IntegrationService_UpsertUser_Handler,
 		},
 		{
 			MethodName: "ListErpServices",

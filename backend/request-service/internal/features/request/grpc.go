@@ -58,6 +58,14 @@ func (s *GRPCServer) ListUsers(ctx context.Context, req *accessv1.ListUsersReque
 	return resp, mapError(err)
 }
 
+func (s *GRPCServer) UpsertUser(ctx context.Context, req *accessv1.UpsertUserRequest) (*accessv1.UpsertUserResponse, error) {
+	user, err := s.svc.UpsertUser(ctx, req)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &accessv1.UpsertUserResponse{User: user}, nil
+}
+
 func (s *GRPCServer) ListServices(ctx context.Context, req *accessv1.ListServicesRequest) (*accessv1.ListServicesResponse, error) {
 	resp, err := s.svc.Services(ctx)
 	return resp, mapError(err)

@@ -7,6 +7,7 @@ AccessFlow — учебно-боевой проект сквозного биз�
 ## Что реализовано
 
 - ERPNext v15.128.0: DocType `Access Request`, роли, права, server-side state machine, история, webhooks, demo-данные.
+- Стартовый администратор (`ADMIN_EMAIL`/`ADMIN_PASSWORD`) создаётся всегда, даже при `SEED_DEMO_DATA=false`; управление пользователями и Telegram-привязкой доступно из UI и `POST /api/v1/users`.
 - Серверный метод `decide_access_request`: блокировка строки, проверка approver/Telegram identity, TTL, запрет повторного решения, идемпотентная обработка callback.
 - Activepieces 0.94.0: два реальных Flow — `Access Request → Telegram` и `Telegram callback → ERPNext`; Inline Keyboard, callback_data, claim-защита от повторной отправки.
 - Telegram Bot API: отправка карточки, проверка `secret_token`, callback query, редактирование сообщения, удаление клавиатуры. Реальный токен в проект не включён.
@@ -24,6 +25,10 @@ AccessFlow — учебно-боевой проект сквозного биз�
 | Детали заявки | Создание |
 |---|---|
 | ![Detail](docs/screenshots/request-detail.png) | ![Create](docs/screenshots/create-request.png) |
+
+| Пользователи и Telegram | Форма администратора |
+|---|---|
+| ![Users](docs/screenshots/users.png) | ![User form](docs/screenshots/users-form.png) |
 
 ## Технологический стек
 
@@ -144,7 +149,7 @@ docker compose logs -f erpnext-bootstrap
 |---|---|---|
 | Заявитель | `requester@example.com` | `DEMO_PASSWORD` |
 | Руководитель | `approver@example.com` | `DEMO_PASSWORD` |
-| Администратор | `admin@example.com` | `DEMO_PASSWORD` |
+| Администратор | `ADMIN_EMAIL` (`admin@example.com`) | `ADMIN_PASSWORD` |
 
 По умолчанию в репозитории пароль не хранится. В локальном `.env` примера используется `DemoPass123!`; для production смените его и отключите `SEED_DEMO_DATA=false`.
 
@@ -181,6 +186,7 @@ curl -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
 | GET | `/api/v1/dashboard` | KPI и тренд |
 | GET | `/api/v1/analytics?days=30` | аналитика |
 | GET | `/api/v1/users` | admin-only: полный справочник и Telegram-привязка |
+| POST | `/api/v1/users` | admin-only: создать/обновить пользователя ERPNext |
 | GET | `/api/v1/directory/users` | минимальный справочник для формы создания |
 | GET | `/api/v1/services` | справочник сервисов |
 

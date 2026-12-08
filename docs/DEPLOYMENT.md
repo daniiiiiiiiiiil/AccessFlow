@@ -23,6 +23,7 @@ cp .env.example .env
 - `ERPNEXT_API_KEY` / `ERPNEXT_API_SECRET` (случайные, не из Git);
 - `ERPNEXT_INTEGRATION_TOKEN`, `ERPNEXT_WEBHOOK_SECRET`;
 - `JWT_SECRET` (≥32 символа), `INTERNAL_API_TOKEN`;
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FULL_NAME` — стартовый администратор, создаётся всегда, независимо от `SEED_DEMO_DATA`;
 - `POSTGRES_PASSWORD`, `REDIS_PASSWORD`;
 - `REQUEST_DATABASE_URL`, `INTEGRATION_DATABASE_URL`, `NOTIFICATION_DATABASE_URL` — отдельные логические PostgreSQL-базы;
 - `ACTIVEPIECES_*` (JWT secret ≥32, encryption key 32 hex, passwords);

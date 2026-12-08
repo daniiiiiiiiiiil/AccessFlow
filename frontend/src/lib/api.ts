@@ -8,6 +8,8 @@ import type {
   ListServicesResponse,
   ListUsersResponse,
   LoginResponse,
+  UpsertUserInput,
+  UpsertUserResponse,
   User,
 } from "@/types";
 
@@ -152,6 +154,13 @@ export const api = {
 
   directoryUsers() {
     return request<ListUsersResponse>("/directory/users");
+  },
+
+  upsertUser(input: UpsertUserInput) {
+    return request<UpsertUserResponse>("/users", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   },
 
   services() {

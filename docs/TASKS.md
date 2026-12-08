@@ -90,3 +90,8 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 | T-67 | 14. Безопасность | Outbox lease + SKIP LOCKED | Critical | Нет одновременной публикации, нет потери | Done | T-64 | `0002_outbox_leases.sql` |
 | T-68 | 14. Безопасность | Kafka consumer без commit при ошибке | Critical | Ошибка handler → redelivery, не потеря | Done | T-67 | consumer code |
 | T-69 | 14. Безопасность | Документация DB/IDOR/admin/outbox | High | README/SECURITY/DATABASE/FINAL_AUDIT обновлены | Done | T-64 | готово |
+| T-70 | 15. Пользователи | Стартовый admin независимо от SEED_DEMO_DATA | Critical | admin@example.com создаётся/активен | Done | T-64 | bootstrap обновлён |
+| T-71 | 15. Пользователи | ERPNext upsert_user | Critical | create/update User, роли, Telegram, password | Done | T-70 | метод добавлен |
+| T-72 | 15. Пользователи | gRPC/API POST /users | Critical | Integration + Request + Gateway | Done | T-71 | контракты обновлены |
+| T-73 | 15. Пользователи | Frontend форма create/edit | High | модалка, роли, Telegram ID, пароль | Done | T-72 | UsersPage обновлён |
+| T-74 | 15. Пользователи | E2E создание/логин нового пользователя | Critical | API + UI + login | Done | T-72,T-73 | — |

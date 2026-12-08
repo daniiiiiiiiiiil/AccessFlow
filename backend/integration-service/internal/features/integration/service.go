@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/mail"
 	"strings"
 	"time"
 
@@ -80,6 +81,54 @@ func (s *Service) ListUsers(ctx context.Context, search string) ([]domain.User, 
 		s.log.WarnContext(ctx, "could not persist user projection", "error", err)
 	}
 	return users, nil
+}
+
+func (s *Service) UpsertUser(ctx context.Context, req *accessv1.UpsertUserRequest) (domain.User, error) {
+	email := strings.ToLower(strings.TrimSpace(req.GetEmail()))
+	fullName := strings.TrimSpace(req.GetFullName())
+	password := req.GetPassword()
+	if _, err := mail.ParseAddress(email); err != nil {
+		return domain.User{}, &domain.ValidationError{Field: "email", Code: "VALIDATION", Message: "A valid email is required."}
+	}
+	if len([]rune(fullName)) < 2 {
+		return domain.User{}, &domain.ValidationError{Field: "full_name", Code: "VALIDATION", Message: "Full name must contain at least 2 characters."}
+	}
+	if password != "" && len(password) < 8 {
+		return domain.User{}, &domain.ValidationError{Field: "password", Code: "VALIDATION", Message: "Password must contain at least 8 characters."}
+	}
+	roles := make([]string, 0, len(req.GetRoles()))
+	allowed := map[string]bool{
+		domain.RoleRequester: true,
+		domain.RoleApprover:  true,
+		domain.RoleAdmin:     true,
+	}
+	for _, role := range req.GetRoles() {
+		role = strings.TrimSpace(role)
+		if !allowed[role] {
+			return domain.User{}, &domain.ValidationError{Field: "roles", Code: "VALIDATION", Message: "Unsupported role: " + role}
+		}
+		roles = append(roles, role)
+	}
+	if len(roles) == 0 {
+		return domain.User{}, &domain.ValidationError{Field: "roles", Code: "VALIDATION", Message: "At least one AccessFlow role is required."}
+	}
+	telegramUserID := strings.TrimSpace(req.GetTelegramUserId())
+	telegramChatID := strings.TrimSpace(req.GetTelegramChatId())
+	if telegramChatID == "" {
+		telegramChatID = telegramUserID
+	}
+	user, err := s.erp.UpsertUser(ctx, domain.User{
+		Name: email, Email: email, FullName: fullName, Roles: roles,
+		TelegramUserID: telegramUserID, TelegramChatID: telegramChatID,
+		TelegramLinked: telegramUserID != "", Enabled: req.GetEnabled(),
+	}, password)
+	if err != nil {
+		return domain.User{}, err
+	}
+	if err := s.store.UpsertUsers(ctx, []domain.User{user}); err != nil {
+		s.log.WarnContext(ctx, "could not persist upserted user projection", "email", email, "error", err)
+	}
+	return user, nil
 }
 
 func (s *Service) ListServices(ctx context.Context) ([]domain.Service, error) {

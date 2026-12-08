@@ -140,6 +140,15 @@ curl -s http://localhost/api/v1/auth/login \
 
 `tests/e2e/smoke.ps1` проверяет login, dashboard, идемпотентное создание (`AR-2026-00012`) и detail. Результат: `SMOKE TEST PASSED`.
 
+## 4.5. Стартовый администратор и управление пользователями
+
+- `SEED_DEMO_DATA=false` bootstrap: создан/активен `admin@example.com`, demo-пользователи не создаются; лог `Demo users and requests disabled`.
+- Вход admin через `/api/v1/auth/login`: roles `Access Admin`, `Access Requester`.
+- `POST /api/v1/users` с `test.user@example.com` → 201, роли/Telegram сохранены; login нового пользователя работает.
+- Обновление `api.user@example.com`: full_name/roles/Telegram обновлены; пароль не менялся (login старым паролем работает).
+- `enabled=false`: login 401; повторный upsert `enabled=true` восстанавливает доступ.
+- UI `/users`: модалка создания с Email/ФИО/паролем/ролями/Telegram ID; создан `UI User`, список обновился без ошибок console.
+
 ## 5. Проверка Frontend
 
 ```bash

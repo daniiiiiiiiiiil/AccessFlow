@@ -144,6 +144,13 @@ backend/notification-service/
 - **Kafka consumer:** при ошибке handler не коммитит offset; сообщение будет redelivered, а не потеряно. DLQ-публикация должна завершиться успешно до commit.
 - **Notification Service:** больше не читает чужую БД; заявка берётся из Kafka payload, Telegram ID заявителя — через gRPC `ListErpUsers` Integration Service.
 
+## 3.12. Стартовый администратор и управление пользователями
+
+- Bootstrap всегда создаёт/обновляет администратора `ADMIN_EMAIL` (по умолчанию `admin@example.com`) с паролем `ADMIN_PASSWORD` (fallback `DEMO_PASSWORD`) и ролями `Access Admin` + `Access Requester`; `SEED_DEMO_DATA=false` влияет только на demo-пользователей/заявки.
+- ERPNext `upsert_user` (integration-token protected) создаёт/обновляет User, роли AccessFlow, Telegram ID/chat, пароль (опционально) и `enabled`.
+- gRPC `UpsertUser` добавлен в IntegrationService и RequestService; API Gateway `POST /api/v1/users` (admin-only) вызывает ERPNext, обновляет integration DB и request projection.
+- Frontend UsersPage: модалка создания/редактирования, роли, Telegram ID, пароль, активность; после успеха инвалидирует список.
+
 ## 4. Новые Go-модули и зависимости
 
 | Сервис | Модуль | Ключевые зависимости | БД/миграции |
@@ -223,6 +230,9 @@ cd ../notification-service && docker build -t accessflow/notification-service:lo
 | Separate PostgreSQL DBs | PASS | request/integration/notification DB; migrations applied |
 | IDOR sync guard | PASS | AR-2026-00013 sync by requester = 403 |
 | Outbox lease | PASS | `locked_until/locked_by`, 20 published, 0 stuck |
+| Startup admin with SEED_DEMO_DATA=false | PASS | admin login, roles Access Admin+Access Requester |
+| Upsert user API | PASS | create/update test and API users, roles, Telegram, password, enabled |
+| Users UI modal | PASS | created `UI User`, list updated, no console errors |
 | Dashboard/analytics | PASS | KPI/trend |
 | Frontend clean install/build | PASS | `rm -rf node_modules dist`, `npm ci`, `npm run build` |
 | UI headless | PASS | login + 5 страниц, 0 console errors |

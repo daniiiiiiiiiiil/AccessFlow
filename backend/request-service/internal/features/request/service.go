@@ -374,6 +374,26 @@ func (s *Service) Users(ctx context.Context, req *accessv1.ListUsersRequest) (*a
 	return &accessv1.ListUsersResponse{Users: out, Total: total, Page: page, PageSize: pageSize}, nil
 }
 
+func (s *Service) UpsertUser(ctx context.Context, req *accessv1.UpsertUserRequest) (*accessv1.User, error) {
+	user := domain.User{
+		Name:           strings.ToLower(strings.TrimSpace(req.GetEmail())),
+		Email:          strings.ToLower(strings.TrimSpace(req.GetEmail())),
+		FullName:       strings.TrimSpace(req.GetFullName()),
+		Roles:          req.GetRoles(),
+		TelegramUserID: strings.TrimSpace(req.GetTelegramUserId()),
+		TelegramChatID: strings.TrimSpace(req.GetTelegramChatId()),
+		TelegramLinked: strings.TrimSpace(req.GetTelegramUserId()) != "",
+		Enabled:        req.GetEnabled(),
+	}
+	if user.Name == "" {
+		return nil, status.Error(codes.InvalidArgument, "email is required")
+	}
+	if err := s.store.UpsertUsers(ctx, []domain.User{user}); err != nil {
+		return nil, status.Error(codes.Internal, "could not update user projection")
+	}
+	return convert.User(&user), nil
+}
+
 func (s *Service) Services(ctx context.Context) (*accessv1.ListServicesResponse, error) {
 	services, err := s.store.ListServices(ctx)
 	if err != nil {

@@ -1,14 +1,19 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Search, ShieldCheck, UserRound, XCircle } from "lucide-react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Pencil, Plus, Search, ShieldCheck, UserRound, XCircle } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
+import { toast } from "sonner";
 import { cn, initials, roleLabel } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/common";
+import type { UpsertUserInput, User } from "@/types";
 
 const roles = [
   { value: "", label: "Все роли" },
@@ -23,6 +28,34 @@ export default function UsersPage() {
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 20;
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<User | null>(null);
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: (input: UpsertUserInput) => api.upsertUser(input),
+    onSuccess: (data) => {
+      toast.success(editing ? "Пользователь обновлён" : "Пользователь создан", {
+        description: data.user?.email,
+      });
+      setDialogOpen(false);
+      setEditing(null);
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+      void queryClient.invalidateQueries({ queryKey: ["directory-users"] });
+    },
+  });
+
+  function openCreate() {
+    setEditing(null);
+    mutation.reset();
+    setDialogOpen(true);
+  }
+
+  function openEdit(user: User) {
+    setEditing(user);
+    mutation.reset();
+    setDialogOpen(true);
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -45,7 +78,35 @@ export default function UsersPage() {
         eyebrow="Directory"
         title="Пользователи и роли"
         description="Сотрудники ERPNext, доступные для заявок. Здесь видно, привязан ли Telegram у руководителя."
+        actions={
+          <Button size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Добавить пользователя
+          </Button>
+        }
       />
+
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) {
+            setEditing(null);
+            mutation.reset();
+          }
+        }}
+      >
+        <DialogContent>
+          <UserForm
+            key={editing?.name ?? "new"}
+            editing={editing}
+            pending={mutation.isPending}
+            error={mutation.isError ? errorMessage(mutation.error) : null}
+            onSubmit={(input) => mutation.mutate(input)}
+            onCancel={() => setDialogOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -87,6 +148,7 @@ export default function UsersPage() {
                   <TableHead className="hidden md:table-cell">Роли</TableHead>
                   <TableHead>Telegram</TableHead>
                   <TableHead className="hidden sm:table-cell">Статус</TableHead>
+                  <TableHead className="w-12"><span className="sr-only">Действия</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -130,6 +192,11 @@ export default function UsersPage() {
                         {user.enabled ? "Активен" : "Отключён"}
                       </span>
                     </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(user)} aria-label={`Редактировать ${user.email}`}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -145,6 +212,170 @@ export default function UsersPage() {
         <RoleNote icon={<ShieldCheck />} title="Администратор" text="Управляет справочниками, пользователями и синхронизацией." />
       </div>
     </div>
+  );
+}
+
+function UserForm({
+  editing,
+  pending,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  editing: User | null;
+  pending: boolean;
+  error: string | null;
+  onSubmit: (input: UpsertUserInput) => void;
+  onCancel: () => void;
+}) {
+  const [email, setEmail] = useState(editing?.email ?? "");
+  const [fullName, setFullName] = useState(editing?.full_name ?? "");
+  const [password, setPassword] = useState("");
+  const [roles, setRoles] = useState<string[]>(
+    editing?.roles.filter((role) => ["Access Requester", "Access Approver", "Access Admin"].includes(role)) ?? [
+      "Access Requester",
+    ],
+  );
+  const [telegramId, setTelegramId] = useState(editing?.telegram_user_id ?? "");
+  const [enabled, setEnabled] = useState(editing?.enabled ?? true);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  function toggleRole(role: string) {
+    setRoles((current) => (current.includes(role) ? current.filter((item) => item !== role) : [...current, role]));
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setLocalError(null);
+    if (!roles.length) {
+      setLocalError("Выберите хотя бы одну роль AccessFlow.");
+      return;
+    }
+    onSubmit({
+      email: email.trim().toLowerCase(),
+      full_name: fullName.trim(),
+      password: password || undefined,
+      roles,
+      telegram_user_id: telegramId.trim() || undefined,
+      telegram_chat_id: telegramId.trim() || undefined,
+      enabled,
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>{editing ? "Редактировать пользователя" : "Новый пользователь"}</DialogTitle>
+        <DialogDescription>
+          Пользователь создаётся в ERPNext; Telegram ID используется для кнопок согласования.
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="user-email">Email</Label>
+          <Input
+            id="user-email"
+            type="email"
+            required
+            autoComplete="off"
+            value={email}
+            disabled={Boolean(editing) || pending}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="employee@example.com"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="user-name">ФИО</Label>
+          <Input
+            id="user-name"
+            required
+            minLength={2}
+            value={fullName}
+            disabled={pending}
+            onChange={(event) => setFullName(event.target.value)}
+            placeholder="Иван Петров"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="user-password">Пароль {editing ? "(опционально)" : ""}</Label>
+          <Input
+            id="user-password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            disabled={pending}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder={editing ? "Оставьте пустым, чтобы не менять" : "Минимум 8 символов"}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="user-telegram">Telegram user ID</Label>
+          <Input
+            id="user-telegram"
+            inputMode="numeric"
+            value={telegramId}
+            disabled={pending}
+            onChange={(event) => setTelegramId(event.target.value)}
+            placeholder="например, 100000001"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label>Роли AccessFlow</Label>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {[
+            ["Access Requester", "Заявитель"],
+            ["Access Approver", "Руководитель"],
+            ["Access Admin", "Администратор"],
+          ].map(([role, label]) => (
+            <label
+              key={role}
+              className="flex cursor-pointer items-center gap-2 rounded-lg border bg-card px-3 py-2 text-xs"
+            >
+              <input
+                type="checkbox"
+                checked={roles.includes(role)}
+                disabled={pending}
+                onChange={() => toggleRole(role)}
+                className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={enabled}
+          disabled={pending}
+          onChange={(event) => setEnabled(event.target.checked)}
+          className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+        />
+        Учётная запись активна
+      </label>
+
+      {localError || error ? (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          {localError || error}
+        </div>
+      ) : null}
+
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
+          Отмена
+        </Button>
+        <Button type="submit" loading={pending}>
+          {editing ? "Сохранить" : "Создать пользователя"}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
 

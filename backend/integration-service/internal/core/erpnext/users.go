@@ -14,6 +14,7 @@ import (
 const (
 	userProfileMethod = "access_management.access_management.api.access_requests.get_user_profile"
 	userListMethod    = "access_management.access_management.api.access_requests.list_users_for_integration"
+	userUpsertMethod  = "access_management.access_management.api.access_requests.upsert_user"
 )
 
 type profileUser struct {
@@ -83,6 +84,43 @@ func (c *Client) ListUsers(ctx context.Context, search string) ([]domain.User, e
 		users = append(users, mapProfile(profile))
 	}
 	return users, nil
+}
+
+func (c *Client) UpsertUser(ctx context.Context, user domain.User, password string) (domain.User, error) {
+	body := map[string]any{
+		"email":            strings.TrimSpace(user.Email),
+		"full_name":        strings.TrimSpace(user.FullName),
+		"password":         password,
+		"roles":            user.Roles,
+		"telegram_user_id": user.TelegramUserID,
+		"telegram_chat_id": user.TelegramChatID,
+		"enabled":          user.Enabled,
+	}
+	var env methodEnvelope
+	if err := c.request(ctx, http.MethodPost, "/api/method/"+userUpsertMethod, nil, body, &env,
+		requestOptions{auth: true, integration: true, retry: false, timeout: 30 * time.Second}); err != nil {
+		return domain.User{}, err
+	}
+	var result struct {
+		Success bool        `json:"success"`
+		Code    string      `json:"code"`
+		Message string      `json:"message"`
+		User    profileUser `json:"user"`
+	}
+	if err := json.Unmarshal(env.Message, &result); err != nil {
+		return domain.User{}, fmt.Errorf("decode upserted user: %w", err)
+	}
+	if !result.Success {
+		status := http.StatusBadGateway
+		switch result.Code {
+		case "VALIDATION":
+			status = http.StatusUnprocessableEntity
+		case "FORBIDDEN":
+			status = http.StatusForbidden
+		}
+		return domain.User{}, &APIError{Status: status, Code: result.Code, Message: result.Message}
+	}
+	return mapProfile(result.User), nil
 }
 
 func mapProfile(doc profileUser) domain.User {

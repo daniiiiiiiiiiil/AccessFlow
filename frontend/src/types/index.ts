@@ -119,6 +119,20 @@ export interface ListUsersResponse {
   page_size: number;
 }
 
+export interface UpsertUserInput {
+  email: string;
+  full_name: string;
+  password?: string;
+  roles: string[];
+  telegram_user_id?: string;
+  telegram_chat_id?: string;
+  enabled: boolean;
+}
+
+export interface UpsertUserResponse {
+  user: User;
+}
+
 export interface ListServicesResponse {
   services: Service[];
 }

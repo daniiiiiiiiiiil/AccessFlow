@@ -68,6 +68,7 @@ func (h *Handler) Routes() http.Handler {
 			protected.Get("/dashboard", h.dashboard)
 			protected.Get("/analytics", h.analytics)
 			protected.Get("/users", h.requireAdmin(h.listUsers))
+			protected.Post("/users", h.requireAdmin(h.upsertUser))
 			protected.Get("/directory/users", h.directoryUsers)
 			protected.Get("/services", h.listServices)
 		})
@@ -324,6 +325,57 @@ func (h *Handler) listUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeProto(w, http.StatusOK, resp)
+}
+
+func (h *Handler) upsertUser(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Email          string   `json:"email"`
+		FullName       string   `json:"full_name"`
+		Password       string   `json:"password"`
+		Roles          []string `json:"roles"`
+		TelegramUserID string   `json:"telegram_user_id"`
+		TelegramChatID string   `json:"telegram_chat_id"`
+		Enabled        *bool    `json:"enabled"`
+	}
+	if err := httpx.DecodeJSON(r, &body); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	enabled := true
+	if body.Enabled != nil {
+		enabled = *body.Enabled
+	}
+	telegramChatID := strings.TrimSpace(body.TelegramChatID)
+	if telegramChatID == "" {
+		telegramChatID = strings.TrimSpace(body.TelegramUserID)
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
+	defer cancel()
+	resp, err := h.integration.UpsertUser(ctx, &accessv1.UpsertUserRequest{
+		Email:          strings.TrimSpace(body.Email),
+		FullName:       strings.TrimSpace(body.FullName),
+		Password:       body.Password,
+		Roles:          body.Roles,
+		TelegramUserId: strings.TrimSpace(body.TelegramUserID),
+		TelegramChatId: telegramChatID,
+		Enabled:        enabled,
+	})
+	if err != nil {
+		httpx.WriteError(w, r, mapGRPCError(err, "could not create or update user"))
+		return
+	}
+	// ERPNext is the source of truth; immediately update the request-service
+	// read model so the admin list/selectors see the change without a delay.
+	if resp.GetUser() != nil {
+		if _, syncErr := h.request.UpsertUser(ctx, &accessv1.UpsertUserRequest{
+			Email: resp.GetUser().GetEmail(), FullName: resp.GetUser().GetFullName(),
+			Roles: resp.GetUser().GetRoles(), TelegramUserId: resp.GetUser().GetTelegramUserId(),
+			TelegramChatId: resp.GetUser().GetTelegramChatId(), Enabled: resp.GetUser().GetEnabled(),
+		}); syncErr != nil {
+			h.log.WarnContext(ctx, "user projection update failed", "email", body.Email, "error", syncErr)
+		}
+	}
+	writeProto(w, http.StatusCreated, resp)
 }
 
 func (h *Handler) listServices(w http.ResponseWriter, r *http.Request) {

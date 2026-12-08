@@ -122,6 +122,13 @@
 - `GET /api/v1/users` закрыт `requireAdmin`; полный справочник с email/Telegram доступен только администратору.
 - `GET /api/v1/directory/users` — отдельный минимальный справочник для формы создания: имя, роли, Telegram-признак; без email и служебных полей.
 
+## 9.1.1. Управление пользователями
+
+- `POST /api/v1/users` защищён `requireAdmin`; обычный пользователь получает 403.
+- ERPNext `upsert_user` защищён integration token и разрешает только роли `Access Requester` / `Access Approver` / `Access Admin`.
+- Пароль передаётся только по TLS, не логируется и не сохраняется в Go; для существующего пользователя пустой пароль означает «не менять».
+- Начальный администратор создаётся bootstrap-скриптом из `ADMIN_EMAIL`/`ADMIN_PASSWORD`; `SEED_DEMO_DATA=false` не отключает его.
+
 ## 9.2. Изоляция баз данных
 
 - `accessflow_request`, `accessflow_integration`, `accessflow_notification` — отдельные логические PostgreSQL-базы.

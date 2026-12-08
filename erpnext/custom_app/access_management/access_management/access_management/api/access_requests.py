@@ -21,11 +21,13 @@ from typing import Any
 
 import frappe
 from frappe import _
-from frappe.utils import add_to_date, cint, get_datetime, now_datetime, strip
+from frappe.utils import add_to_date, cint, get_datetime, now_datetime, strip, validate_email_address
 
 MAX_COMMENT = 500
 MAX_SERVICES = 20
 INTEGRATION_ROLE = "Access Integration"
+ACCESSFLOW_ROLES = {"Access Requester", "Access Approver", "Access Admin"}
+MIN_PASSWORD_LENGTH = 8
 
 
 # ---------------------------------------------------------------------------
@@ -548,6 +550,128 @@ def list_users_for_integration(search: str = "") -> dict:
             }
         )
     return _ok(users=users)
+
+
+def _user_profile(doc) -> dict:
+    return {
+        "name": doc.name,
+        "email": doc.email or doc.name,
+        "full_name": doc.full_name or doc.name,
+        "enabled": bool(doc.enabled),
+        "roles": frappe.get_roles(doc.name),
+        "telegram_user_id": doc.get("telegram_user_id") or "",
+        "telegram_chat_id": doc.get("telegram_chat_id") or "",
+    }
+
+
+def _normalise_roles(roles: Any) -> list[str]:
+    if roles is None:
+        return []
+    if isinstance(roles, str):
+        text = roles.strip()
+        if not text:
+            return []
+        try:
+            parsed = json.loads(text)
+            roles = parsed if isinstance(parsed, list) else [text]
+        except Exception:
+            roles = [item.strip() for item in text.split(",") if item.strip()]
+    if not isinstance(roles, (list, tuple, set)):
+        return []
+    return sorted({strip(str(item)) for item in roles if strip(str(item))})
+
+
+@frappe.whitelist(methods=["POST"])
+def upsert_user(
+    email: str,
+    full_name: str,
+    password: str = "",
+    roles: Any = None,
+    telegram_user_id: str = "",
+    telegram_chat_id: str = "",
+    enabled: Any = True,
+) -> dict:
+    """Create or update an ERPNext user from the AccessFlow admin UI/API.
+
+    ERPNext remains the source of truth: the Integration Service calls this
+    method, then refreshes its own projection and the request-service copy.
+    Only AccessFlow roles can be granted through this endpoint.
+    """
+    denied = _require_integration()
+    if denied:
+        return denied
+
+    email = strip(str(email or "")).lower()
+    full_name = strip(str(full_name or ""))
+    password = str(password or "")
+    telegram_user_id = strip(str(telegram_user_id or ""))
+    telegram_chat_id = strip(str(telegram_chat_id or "")) or telegram_user_id
+    desired_roles = _normalise_roles(roles)
+    enabled_flag = enabled if isinstance(enabled, bool) else str(enabled).lower() not in {"0", "false", "no", "off"}
+
+    if not email:
+        return _fail("VALIDATION", "Email is required.", 422)
+    try:
+        validate_email_address(email)
+    except frappe.ValidationError:
+        return _fail("VALIDATION", "A valid email is required.", 422)
+    if len(full_name) < 2:
+        return _fail("VALIDATION", "Full name must contain at least 2 characters.", 422)
+    if password and len(password) < MIN_PASSWORD_LENGTH:
+        return _fail("VALIDATION", f"Password must contain at least {MIN_PASSWORD_LENGTH} characters.", 422)
+    if not desired_roles:
+        return _fail("VALIDATION", "At least one AccessFlow role is required.", 422)
+    unknown = set(desired_roles) - ACCESSFLOW_ROLES
+    if unknown:
+        return _fail("VALIDATION", "Unsupported role(s): " + ", ".join(sorted(unknown)), 422)
+    if email in {"administrator", "guest"}:
+        return _fail("VALIDATION", "The built-in Administrator/Guest user cannot be managed here.", 422)
+
+    original_user = frappe.session.user
+    try:
+        # User creation and role assignment are administrative operations; the
+        # endpoint itself is protected by the integration token.
+        frappe.set_user("Administrator")
+        if frappe.db.exists("User", email):
+            doc = frappe.get_doc("User", email)
+        else:
+            doc = frappe.new_doc("User")
+            doc.email = email
+            doc.user_type = "System User"
+            doc.send_welcome_email = 0
+
+        doc.first_name = full_name
+        doc.full_name = full_name
+        doc.enabled = 1 if enabled_flag else 0
+        doc.telegram_user_id = telegram_user_id
+        doc.telegram_chat_id = telegram_chat_id
+        if password:
+            doc.new_password = password
+        doc.save(ignore_permissions=True) if doc.name else doc.insert(ignore_permissions=True)
+
+        current_roles = set(frappe.get_roles(doc.name)) & ACCESSFLOW_ROLES
+        to_remove = current_roles - set(desired_roles)
+        to_add = set(desired_roles) - current_roles
+        if to_remove:
+            doc.remove_roles(*sorted(to_remove))
+        if to_add:
+            doc.add_roles(*sorted(to_add))
+        doc.save(ignore_permissions=True)
+        frappe.db.commit()
+    except frappe.ValidationError as exc:
+        frappe.db.rollback()
+        return _fail("VALIDATION", str(exc), 422)
+    except frappe.PermissionError as exc:
+        frappe.db.rollback()
+        return _fail("FORBIDDEN", str(exc), 403)
+    except Exception as exc:
+        frappe.db.rollback()
+        return _fail("USER_UPSERT_FAILED", str(exc), 500)
+    finally:
+        frappe.set_user(original_user)
+
+    doc = frappe.get_doc("User", email)
+    return _ok(user=_user_profile(doc))
 
 
 @frappe.whitelist(methods=["POST"])

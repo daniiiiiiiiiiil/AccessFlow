@@ -209,6 +209,20 @@ message ListUsersResponse {
   int32 page_size = 4;
 }
 
+message UpsertUserRequest {
+  string email = 1;
+  string full_name = 2;
+  string password = 3;
+  repeated string roles = 4;
+  string telegram_user_id = 5;
+  string telegram_chat_id = 6;
+  bool enabled = 7;
+}
+
+message UpsertUserResponse {
+  User user = 1;
+}
+
 message ListServicesRequest {}
 
 message ListServicesResponse {
@@ -236,6 +250,7 @@ service RequestService {
   rpc GetDashboardStats(DashboardStatsRequest) returns (DashboardStats);
   rpc GetAnalytics(AnalyticsRequest) returns (Analytics);
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc UpsertUser(UpsertUserRequest) returns (UpsertUserResponse);
   rpc ListServices(ListServicesRequest) returns (ListServicesResponse);
   rpc Health(HealthRequest) returns (HealthResponse);
 }
@@ -309,6 +324,7 @@ service IntegrationService {
   rpc GetErpAccessRequest(GetErpAccessRequestRequest) returns (ErpAccessRequest);
   rpc ListErpAccessRequests(ListErpAccessRequestsRequest) returns (ListErpAccessRequestsResponse);
   rpc ListErpUsers(ListErpUsersRequest) returns (ListErpUsersResponse);
+  rpc UpsertUser(UpsertUserRequest) returns (UpsertUserResponse);
   rpc ListErpServices(ListErpServicesRequest) returns (ListErpServicesResponse);
   rpc Health(HealthRequest) returns (HealthResponse);
 }

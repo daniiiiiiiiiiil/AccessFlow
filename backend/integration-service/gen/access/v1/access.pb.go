@@ -1928,6 +1928,142 @@ func (x *ListUsersResponse) GetPageSize() int32 {
 	return 0
 }
 
+type UpsertUserRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Email          string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	FullName       string                 `protobuf:"bytes,2,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
+	Password       string                 `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`
+	Roles          []string               `protobuf:"bytes,4,rep,name=roles,proto3" json:"roles,omitempty"`
+	TelegramUserId string                 `protobuf:"bytes,5,opt,name=telegram_user_id,json=telegramUserId,proto3" json:"telegram_user_id,omitempty"`
+	TelegramChatId string                 `protobuf:"bytes,6,opt,name=telegram_chat_id,json=telegramChatId,proto3" json:"telegram_chat_id,omitempty"`
+	Enabled        bool                   `protobuf:"varint,7,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *UpsertUserRequest) Reset() {
+	*x = UpsertUserRequest{}
+	mi := &file_access_v1_access_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertUserRequest) ProtoMessage() {}
+
+func (x *UpsertUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_access_v1_access_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertUserRequest.ProtoReflect.Descriptor instead.
+func (*UpsertUserRequest) Descriptor() ([]byte, []int) {
+	return file_access_v1_access_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *UpsertUserRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *UpsertUserRequest) GetFullName() string {
+	if x != nil {
+		return x.FullName
+	}
+	return ""
+}
+
+func (x *UpsertUserRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *UpsertUserRequest) GetRoles() []string {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+func (x *UpsertUserRequest) GetTelegramUserId() string {
+	if x != nil {
+		return x.TelegramUserId
+	}
+	return ""
+}
+
+func (x *UpsertUserRequest) GetTelegramChatId() string {
+	if x != nil {
+		return x.TelegramChatId
+	}
+	return ""
+}
+
+func (x *UpsertUserRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+type UpsertUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpsertUserResponse) Reset() {
+	*x = UpsertUserResponse{}
+	mi := &file_access_v1_access_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertUserResponse) ProtoMessage() {}
+
+func (x *UpsertUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_access_v1_access_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertUserResponse.ProtoReflect.Descriptor instead.
+func (*UpsertUserResponse) Descriptor() ([]byte, []int) {
+	return file_access_v1_access_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *UpsertUserResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
 type ListServicesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1936,7 +2072,7 @@ type ListServicesRequest struct {
 
 func (x *ListServicesRequest) Reset() {
 	*x = ListServicesRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[24]
+	mi := &file_access_v1_access_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1948,7 +2084,7 @@ func (x *ListServicesRequest) String() string {
 func (*ListServicesRequest) ProtoMessage() {}
 
 func (x *ListServicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[24]
+	mi := &file_access_v1_access_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1961,7 +2097,7 @@ func (x *ListServicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListServicesRequest.ProtoReflect.Descriptor instead.
 func (*ListServicesRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{24}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{26}
 }
 
 type ListServicesResponse struct {
@@ -1973,7 +2109,7 @@ type ListServicesResponse struct {
 
 func (x *ListServicesResponse) Reset() {
 	*x = ListServicesResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[25]
+	mi := &file_access_v1_access_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1985,7 +2121,7 @@ func (x *ListServicesResponse) String() string {
 func (*ListServicesResponse) ProtoMessage() {}
 
 func (x *ListServicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[25]
+	mi := &file_access_v1_access_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1998,7 +2134,7 @@ func (x *ListServicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListServicesResponse.ProtoReflect.Descriptor instead.
 func (*ListServicesResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{25}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListServicesResponse) GetServices() []*Service {
@@ -2016,7 +2152,7 @@ type HealthRequest struct {
 
 func (x *HealthRequest) Reset() {
 	*x = HealthRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[26]
+	mi := &file_access_v1_access_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2028,7 +2164,7 @@ func (x *HealthRequest) String() string {
 func (*HealthRequest) ProtoMessage() {}
 
 func (x *HealthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[26]
+	mi := &file_access_v1_access_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2041,7 +2177,7 @@ func (x *HealthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthRequest.ProtoReflect.Descriptor instead.
 func (*HealthRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{26}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{28}
 }
 
 type HealthResponse struct {
@@ -2056,7 +2192,7 @@ type HealthResponse struct {
 
 func (x *HealthResponse) Reset() {
 	*x = HealthResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[27]
+	mi := &file_access_v1_access_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2068,7 +2204,7 @@ func (x *HealthResponse) String() string {
 func (*HealthResponse) ProtoMessage() {}
 
 func (x *HealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[27]
+	mi := &file_access_v1_access_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2081,7 +2217,7 @@ func (x *HealthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthResponse.ProtoReflect.Descriptor instead.
 func (*HealthResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{27}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *HealthResponse) GetStatus() string {
@@ -2125,7 +2261,7 @@ type AuthenticateRequest struct {
 
 func (x *AuthenticateRequest) Reset() {
 	*x = AuthenticateRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[28]
+	mi := &file_access_v1_access_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2137,7 +2273,7 @@ func (x *AuthenticateRequest) String() string {
 func (*AuthenticateRequest) ProtoMessage() {}
 
 func (x *AuthenticateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[28]
+	mi := &file_access_v1_access_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2150,7 +2286,7 @@ func (x *AuthenticateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthenticateRequest.ProtoReflect.Descriptor instead.
 func (*AuthenticateRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{28}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AuthenticateRequest) GetUsername() string {
@@ -2177,7 +2313,7 @@ type AuthenticateResponse struct {
 
 func (x *AuthenticateResponse) Reset() {
 	*x = AuthenticateResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[29]
+	mi := &file_access_v1_access_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2189,7 +2325,7 @@ func (x *AuthenticateResponse) String() string {
 func (*AuthenticateResponse) ProtoMessage() {}
 
 func (x *AuthenticateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[29]
+	mi := &file_access_v1_access_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2202,7 +2338,7 @@ func (x *AuthenticateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthenticateResponse.ProtoReflect.Descriptor instead.
 func (*AuthenticateResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{29}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *AuthenticateResponse) GetUser() *User {
@@ -2235,7 +2371,7 @@ type CreateErpAccessRequestRequest struct {
 
 func (x *CreateErpAccessRequestRequest) Reset() {
 	*x = CreateErpAccessRequestRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[30]
+	mi := &file_access_v1_access_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2247,7 +2383,7 @@ func (x *CreateErpAccessRequestRequest) String() string {
 func (*CreateErpAccessRequestRequest) ProtoMessage() {}
 
 func (x *CreateErpAccessRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[30]
+	mi := &file_access_v1_access_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2260,7 +2396,7 @@ func (x *CreateErpAccessRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateErpAccessRequestRequest.ProtoReflect.Descriptor instead.
 func (*CreateErpAccessRequestRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{30}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CreateErpAccessRequestRequest) GetEmployee() string {
@@ -2329,7 +2465,7 @@ type ErpAccessRequest struct {
 
 func (x *ErpAccessRequest) Reset() {
 	*x = ErpAccessRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[31]
+	mi := &file_access_v1_access_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2341,7 +2477,7 @@ func (x *ErpAccessRequest) String() string {
 func (*ErpAccessRequest) ProtoMessage() {}
 
 func (x *ErpAccessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[31]
+	mi := &file_access_v1_access_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2354,7 +2490,7 @@ func (x *ErpAccessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErpAccessRequest.ProtoReflect.Descriptor instead.
 func (*ErpAccessRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{31}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ErpAccessRequest) GetRequest() *AccessRequest {
@@ -2380,7 +2516,7 @@ type GetErpAccessRequestRequest struct {
 
 func (x *GetErpAccessRequestRequest) Reset() {
 	*x = GetErpAccessRequestRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[32]
+	mi := &file_access_v1_access_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2392,7 +2528,7 @@ func (x *GetErpAccessRequestRequest) String() string {
 func (*GetErpAccessRequestRequest) ProtoMessage() {}
 
 func (x *GetErpAccessRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[32]
+	mi := &file_access_v1_access_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2405,7 +2541,7 @@ func (x *GetErpAccessRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetErpAccessRequestRequest.ProtoReflect.Descriptor instead.
 func (*GetErpAccessRequestRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{32}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetErpAccessRequestRequest) GetRequestId() string {
@@ -2431,7 +2567,7 @@ type ListErpAccessRequestsRequest struct {
 
 func (x *ListErpAccessRequestsRequest) Reset() {
 	*x = ListErpAccessRequestsRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[33]
+	mi := &file_access_v1_access_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2443,7 +2579,7 @@ func (x *ListErpAccessRequestsRequest) String() string {
 func (*ListErpAccessRequestsRequest) ProtoMessage() {}
 
 func (x *ListErpAccessRequestsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[33]
+	mi := &file_access_v1_access_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2456,7 +2592,7 @@ func (x *ListErpAccessRequestsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListErpAccessRequestsRequest.ProtoReflect.Descriptor instead.
 func (*ListErpAccessRequestsRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{33}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListErpAccessRequestsRequest) GetPage() int32 {
@@ -2525,7 +2661,7 @@ type ListErpAccessRequestsResponse struct {
 
 func (x *ListErpAccessRequestsResponse) Reset() {
 	*x = ListErpAccessRequestsResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[34]
+	mi := &file_access_v1_access_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2537,7 +2673,7 @@ func (x *ListErpAccessRequestsResponse) String() string {
 func (*ListErpAccessRequestsResponse) ProtoMessage() {}
 
 func (x *ListErpAccessRequestsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[34]
+	mi := &file_access_v1_access_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2550,7 +2686,7 @@ func (x *ListErpAccessRequestsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListErpAccessRequestsResponse.ProtoReflect.Descriptor instead.
 func (*ListErpAccessRequestsResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{34}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListErpAccessRequestsResponse) GetRequests() []*AccessRequest {
@@ -2576,7 +2712,7 @@ type ListErpUsersRequest struct {
 
 func (x *ListErpUsersRequest) Reset() {
 	*x = ListErpUsersRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[35]
+	mi := &file_access_v1_access_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2588,7 +2724,7 @@ func (x *ListErpUsersRequest) String() string {
 func (*ListErpUsersRequest) ProtoMessage() {}
 
 func (x *ListErpUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[35]
+	mi := &file_access_v1_access_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2601,7 +2737,7 @@ func (x *ListErpUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListErpUsersRequest.ProtoReflect.Descriptor instead.
 func (*ListErpUsersRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{35}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListErpUsersRequest) GetSearch() string {
@@ -2620,7 +2756,7 @@ type ListErpUsersResponse struct {
 
 func (x *ListErpUsersResponse) Reset() {
 	*x = ListErpUsersResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[36]
+	mi := &file_access_v1_access_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2632,7 +2768,7 @@ func (x *ListErpUsersResponse) String() string {
 func (*ListErpUsersResponse) ProtoMessage() {}
 
 func (x *ListErpUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[36]
+	mi := &file_access_v1_access_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2645,7 +2781,7 @@ func (x *ListErpUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListErpUsersResponse.ProtoReflect.Descriptor instead.
 func (*ListErpUsersResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{36}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListErpUsersResponse) GetUsers() []*User {
@@ -2663,7 +2799,7 @@ type ListErpServicesRequest struct {
 
 func (x *ListErpServicesRequest) Reset() {
 	*x = ListErpServicesRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[37]
+	mi := &file_access_v1_access_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2675,7 +2811,7 @@ func (x *ListErpServicesRequest) String() string {
 func (*ListErpServicesRequest) ProtoMessage() {}
 
 func (x *ListErpServicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[37]
+	mi := &file_access_v1_access_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2688,7 +2824,7 @@ func (x *ListErpServicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListErpServicesRequest.ProtoReflect.Descriptor instead.
 func (*ListErpServicesRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{37}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{39}
 }
 
 type ListErpServicesResponse struct {
@@ -2700,7 +2836,7 @@ type ListErpServicesResponse struct {
 
 func (x *ListErpServicesResponse) Reset() {
 	*x = ListErpServicesResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[38]
+	mi := &file_access_v1_access_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2712,7 +2848,7 @@ func (x *ListErpServicesResponse) String() string {
 func (*ListErpServicesResponse) ProtoMessage() {}
 
 func (x *ListErpServicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[38]
+	mi := &file_access_v1_access_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2725,7 +2861,7 @@ func (x *ListErpServicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListErpServicesResponse.ProtoReflect.Descriptor instead.
 func (*ListErpServicesResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{38}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ListErpServicesResponse) GetServices() []*Service {
@@ -2909,7 +3045,17 @@ const file_access_v1_access_proto_rawDesc = "" +
 	"\x05users\x18\x01 \x03(\v2\x0f.access.v1.UserR\x05users\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
 	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\x15\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xe6\x01\n" +
+	"\x11UpsertUserRequest\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1b\n" +
+	"\tfull_name\x18\x02 \x01(\tR\bfullName\x12\x1a\n" +
+	"\bpassword\x18\x03 \x01(\tR\bpassword\x12\x14\n" +
+	"\x05roles\x18\x04 \x03(\tR\x05roles\x12(\n" +
+	"\x10telegram_user_id\x18\x05 \x01(\tR\x0etelegramUserId\x12(\n" +
+	"\x10telegram_chat_id\x18\x06 \x01(\tR\x0etelegramChatId\x12\x18\n" +
+	"\aenabled\x18\a \x01(\bR\aenabled\"9\n" +
+	"\x12UpsertUserResponse\x12#\n" +
+	"\x04user\x18\x01 \x01(\v2\x0f.access.v1.UserR\x04user\"\x15\n" +
 	"\x13ListServicesRequest\"F\n" +
 	"\x14ListServicesResponse\x12.\n" +
 	"\bservices\x18\x01 \x03(\v2\x12.access.v1.ServiceR\bservices\"\x0f\n" +
@@ -2959,7 +3105,7 @@ const file_access_v1_access_proto_rawDesc = "" +
 	"\x05users\x18\x01 \x03(\v2\x0f.access.v1.UserR\x05users\"\x18\n" +
 	"\x16ListErpServicesRequest\"I\n" +
 	"\x17ListErpServicesResponse\x12.\n" +
-	"\bservices\x18\x01 \x03(\v2\x12.access.v1.ServiceR\bservices2\xba\x06\n" +
+	"\bservices\x18\x01 \x03(\v2\x12.access.v1.ServiceR\bservices2\x85\a\n" +
 	"\x0eRequestService\x12d\n" +
 	"\x13CreateAccessRequest\x12%.access.v1.CreateAccessRequestRequest\x1a&.access.v1.CreateAccessRequestResponse\x12P\n" +
 	"\x10GetAccessRequest\x12\".access.v1.GetAccessRequestRequest\x1a\x18.access.v1.AccessRequest\x12a\n" +
@@ -2968,15 +3114,19 @@ const file_access_v1_access_proto_rawDesc = "" +
 	"\aSyncAll\x12\x19.access.v1.SyncAllRequest\x1a\x1a.access.v1.SyncAllResponse\x12P\n" +
 	"\x11GetDashboardStats\x12 .access.v1.DashboardStatsRequest\x1a\x19.access.v1.DashboardStats\x12A\n" +
 	"\fGetAnalytics\x12\x1b.access.v1.AnalyticsRequest\x1a\x14.access.v1.Analytics\x12F\n" +
-	"\tListUsers\x12\x1b.access.v1.ListUsersRequest\x1a\x1c.access.v1.ListUsersResponse\x12O\n" +
+	"\tListUsers\x12\x1b.access.v1.ListUsersRequest\x1a\x1c.access.v1.ListUsersResponse\x12I\n" +
+	"\n" +
+	"UpsertUser\x12\x1c.access.v1.UpsertUserRequest\x1a\x1d.access.v1.UpsertUserResponse\x12O\n" +
 	"\fListServices\x12\x1e.access.v1.ListServicesRequest\x1a\x1f.access.v1.ListServicesResponse\x12=\n" +
-	"\x06Health\x12\x18.access.v1.HealthRequest\x1a\x19.access.v1.HealthResponse2\xf7\x04\n" +
+	"\x06Health\x12\x18.access.v1.HealthRequest\x1a\x19.access.v1.HealthResponse2\xc2\x05\n" +
 	"\x12IntegrationService\x12O\n" +
 	"\fAuthenticate\x12\x1e.access.v1.AuthenticateRequest\x1a\x1f.access.v1.AuthenticateResponse\x12_\n" +
 	"\x16CreateErpAccessRequest\x12(.access.v1.CreateErpAccessRequestRequest\x1a\x1b.access.v1.ErpAccessRequest\x12Y\n" +
 	"\x13GetErpAccessRequest\x12%.access.v1.GetErpAccessRequestRequest\x1a\x1b.access.v1.ErpAccessRequest\x12j\n" +
 	"\x15ListErpAccessRequests\x12'.access.v1.ListErpAccessRequestsRequest\x1a(.access.v1.ListErpAccessRequestsResponse\x12O\n" +
-	"\fListErpUsers\x12\x1e.access.v1.ListErpUsersRequest\x1a\x1f.access.v1.ListErpUsersResponse\x12X\n" +
+	"\fListErpUsers\x12\x1e.access.v1.ListErpUsersRequest\x1a\x1f.access.v1.ListErpUsersResponse\x12I\n" +
+	"\n" +
+	"UpsertUser\x12\x1c.access.v1.UpsertUserRequest\x1a\x1d.access.v1.UpsertUserResponse\x12X\n" +
 	"\x0fListErpServices\x12!.access.v1.ListErpServicesRequest\x1a\".access.v1.ListErpServicesResponse\x12=\n" +
 	"\x06Health\x12\x18.access.v1.HealthRequest\x1a\x19.access.v1.HealthResponseBHZFgithub.com/accessflow/access-management/backend/gen/access/v1;accessv1b\x06proto3"
 
@@ -2992,7 +3142,7 @@ func file_access_v1_access_proto_rawDescGZIP() []byte {
 	return file_access_v1_access_proto_rawDescData
 }
 
-var file_access_v1_access_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_access_v1_access_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
 var file_access_v1_access_proto_goTypes = []any{
 	(*User)(nil),                          // 0: access.v1.User
 	(*Service)(nil),                       // 1: access.v1.Service
@@ -3018,21 +3168,23 @@ var file_access_v1_access_proto_goTypes = []any{
 	(*Analytics)(nil),                     // 21: access.v1.Analytics
 	(*ListUsersRequest)(nil),              // 22: access.v1.ListUsersRequest
 	(*ListUsersResponse)(nil),             // 23: access.v1.ListUsersResponse
-	(*ListServicesRequest)(nil),           // 24: access.v1.ListServicesRequest
-	(*ListServicesResponse)(nil),          // 25: access.v1.ListServicesResponse
-	(*HealthRequest)(nil),                 // 26: access.v1.HealthRequest
-	(*HealthResponse)(nil),                // 27: access.v1.HealthResponse
-	(*AuthenticateRequest)(nil),           // 28: access.v1.AuthenticateRequest
-	(*AuthenticateResponse)(nil),          // 29: access.v1.AuthenticateResponse
-	(*CreateErpAccessRequestRequest)(nil), // 30: access.v1.CreateErpAccessRequestRequest
-	(*ErpAccessRequest)(nil),              // 31: access.v1.ErpAccessRequest
-	(*GetErpAccessRequestRequest)(nil),    // 32: access.v1.GetErpAccessRequestRequest
-	(*ListErpAccessRequestsRequest)(nil),  // 33: access.v1.ListErpAccessRequestsRequest
-	(*ListErpAccessRequestsResponse)(nil), // 34: access.v1.ListErpAccessRequestsResponse
-	(*ListErpUsersRequest)(nil),           // 35: access.v1.ListErpUsersRequest
-	(*ListErpUsersResponse)(nil),          // 36: access.v1.ListErpUsersResponse
-	(*ListErpServicesRequest)(nil),        // 37: access.v1.ListErpServicesRequest
-	(*ListErpServicesResponse)(nil),       // 38: access.v1.ListErpServicesResponse
+	(*UpsertUserRequest)(nil),             // 24: access.v1.UpsertUserRequest
+	(*UpsertUserResponse)(nil),            // 25: access.v1.UpsertUserResponse
+	(*ListServicesRequest)(nil),           // 26: access.v1.ListServicesRequest
+	(*ListServicesResponse)(nil),          // 27: access.v1.ListServicesResponse
+	(*HealthRequest)(nil),                 // 28: access.v1.HealthRequest
+	(*HealthResponse)(nil),                // 29: access.v1.HealthResponse
+	(*AuthenticateRequest)(nil),           // 30: access.v1.AuthenticateRequest
+	(*AuthenticateResponse)(nil),          // 31: access.v1.AuthenticateResponse
+	(*CreateErpAccessRequestRequest)(nil), // 32: access.v1.CreateErpAccessRequestRequest
+	(*ErpAccessRequest)(nil),              // 33: access.v1.ErpAccessRequest
+	(*GetErpAccessRequestRequest)(nil),    // 34: access.v1.GetErpAccessRequestRequest
+	(*ListErpAccessRequestsRequest)(nil),  // 35: access.v1.ListErpAccessRequestsRequest
+	(*ListErpAccessRequestsResponse)(nil), // 36: access.v1.ListErpAccessRequestsResponse
+	(*ListErpUsersRequest)(nil),           // 37: access.v1.ListErpUsersRequest
+	(*ListErpUsersResponse)(nil),          // 38: access.v1.ListErpUsersResponse
+	(*ListErpServicesRequest)(nil),        // 39: access.v1.ListErpServicesRequest
+	(*ListErpServicesResponse)(nil),       // 40: access.v1.ListErpServicesResponse
 }
 var file_access_v1_access_proto_depIdxs = []int32{
 	2,  // 0: access.v1.AccessRequest.services:type_name -> access.v1.ServiceRef
@@ -3046,51 +3198,56 @@ var file_access_v1_access_proto_depIdxs = []int32{
 	20, // 8: access.v1.Analytics.by_approver:type_name -> access.v1.ApproverCount
 	16, // 9: access.v1.Analytics.trend:type_name -> access.v1.TrendPoint
 	0,  // 10: access.v1.ListUsersResponse.users:type_name -> access.v1.User
-	1,  // 11: access.v1.ListServicesResponse.services:type_name -> access.v1.Service
-	0,  // 12: access.v1.AuthenticateResponse.user:type_name -> access.v1.User
-	4,  // 13: access.v1.ErpAccessRequest.request:type_name -> access.v1.AccessRequest
-	4,  // 14: access.v1.ListErpAccessRequestsResponse.requests:type_name -> access.v1.AccessRequest
-	0,  // 15: access.v1.ListErpUsersResponse.users:type_name -> access.v1.User
-	1,  // 16: access.v1.ListErpServicesResponse.services:type_name -> access.v1.Service
-	5,  // 17: access.v1.RequestService.CreateAccessRequest:input_type -> access.v1.CreateAccessRequestRequest
-	7,  // 18: access.v1.RequestService.GetAccessRequest:input_type -> access.v1.GetAccessRequestRequest
-	8,  // 19: access.v1.RequestService.ListAccessRequests:input_type -> access.v1.ListAccessRequestsRequest
-	10, // 20: access.v1.RequestService.SyncAccessRequest:input_type -> access.v1.SyncAccessRequestRequest
-	12, // 21: access.v1.RequestService.SyncAll:input_type -> access.v1.SyncAllRequest
-	14, // 22: access.v1.RequestService.GetDashboardStats:input_type -> access.v1.DashboardStatsRequest
-	18, // 23: access.v1.RequestService.GetAnalytics:input_type -> access.v1.AnalyticsRequest
-	22, // 24: access.v1.RequestService.ListUsers:input_type -> access.v1.ListUsersRequest
-	24, // 25: access.v1.RequestService.ListServices:input_type -> access.v1.ListServicesRequest
-	26, // 26: access.v1.RequestService.Health:input_type -> access.v1.HealthRequest
-	28, // 27: access.v1.IntegrationService.Authenticate:input_type -> access.v1.AuthenticateRequest
-	30, // 28: access.v1.IntegrationService.CreateErpAccessRequest:input_type -> access.v1.CreateErpAccessRequestRequest
-	32, // 29: access.v1.IntegrationService.GetErpAccessRequest:input_type -> access.v1.GetErpAccessRequestRequest
-	33, // 30: access.v1.IntegrationService.ListErpAccessRequests:input_type -> access.v1.ListErpAccessRequestsRequest
-	35, // 31: access.v1.IntegrationService.ListErpUsers:input_type -> access.v1.ListErpUsersRequest
-	37, // 32: access.v1.IntegrationService.ListErpServices:input_type -> access.v1.ListErpServicesRequest
-	26, // 33: access.v1.IntegrationService.Health:input_type -> access.v1.HealthRequest
-	6,  // 34: access.v1.RequestService.CreateAccessRequest:output_type -> access.v1.CreateAccessRequestResponse
-	4,  // 35: access.v1.RequestService.GetAccessRequest:output_type -> access.v1.AccessRequest
-	9,  // 36: access.v1.RequestService.ListAccessRequests:output_type -> access.v1.ListAccessRequestsResponse
-	11, // 37: access.v1.RequestService.SyncAccessRequest:output_type -> access.v1.SyncAccessRequestResponse
-	13, // 38: access.v1.RequestService.SyncAll:output_type -> access.v1.SyncAllResponse
-	17, // 39: access.v1.RequestService.GetDashboardStats:output_type -> access.v1.DashboardStats
-	21, // 40: access.v1.RequestService.GetAnalytics:output_type -> access.v1.Analytics
-	23, // 41: access.v1.RequestService.ListUsers:output_type -> access.v1.ListUsersResponse
-	25, // 42: access.v1.RequestService.ListServices:output_type -> access.v1.ListServicesResponse
-	27, // 43: access.v1.RequestService.Health:output_type -> access.v1.HealthResponse
-	29, // 44: access.v1.IntegrationService.Authenticate:output_type -> access.v1.AuthenticateResponse
-	31, // 45: access.v1.IntegrationService.CreateErpAccessRequest:output_type -> access.v1.ErpAccessRequest
-	31, // 46: access.v1.IntegrationService.GetErpAccessRequest:output_type -> access.v1.ErpAccessRequest
-	34, // 47: access.v1.IntegrationService.ListErpAccessRequests:output_type -> access.v1.ListErpAccessRequestsResponse
-	36, // 48: access.v1.IntegrationService.ListErpUsers:output_type -> access.v1.ListErpUsersResponse
-	38, // 49: access.v1.IntegrationService.ListErpServices:output_type -> access.v1.ListErpServicesResponse
-	27, // 50: access.v1.IntegrationService.Health:output_type -> access.v1.HealthResponse
-	34, // [34:51] is the sub-list for method output_type
-	17, // [17:34] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	0,  // 11: access.v1.UpsertUserResponse.user:type_name -> access.v1.User
+	1,  // 12: access.v1.ListServicesResponse.services:type_name -> access.v1.Service
+	0,  // 13: access.v1.AuthenticateResponse.user:type_name -> access.v1.User
+	4,  // 14: access.v1.ErpAccessRequest.request:type_name -> access.v1.AccessRequest
+	4,  // 15: access.v1.ListErpAccessRequestsResponse.requests:type_name -> access.v1.AccessRequest
+	0,  // 16: access.v1.ListErpUsersResponse.users:type_name -> access.v1.User
+	1,  // 17: access.v1.ListErpServicesResponse.services:type_name -> access.v1.Service
+	5,  // 18: access.v1.RequestService.CreateAccessRequest:input_type -> access.v1.CreateAccessRequestRequest
+	7,  // 19: access.v1.RequestService.GetAccessRequest:input_type -> access.v1.GetAccessRequestRequest
+	8,  // 20: access.v1.RequestService.ListAccessRequests:input_type -> access.v1.ListAccessRequestsRequest
+	10, // 21: access.v1.RequestService.SyncAccessRequest:input_type -> access.v1.SyncAccessRequestRequest
+	12, // 22: access.v1.RequestService.SyncAll:input_type -> access.v1.SyncAllRequest
+	14, // 23: access.v1.RequestService.GetDashboardStats:input_type -> access.v1.DashboardStatsRequest
+	18, // 24: access.v1.RequestService.GetAnalytics:input_type -> access.v1.AnalyticsRequest
+	22, // 25: access.v1.RequestService.ListUsers:input_type -> access.v1.ListUsersRequest
+	24, // 26: access.v1.RequestService.UpsertUser:input_type -> access.v1.UpsertUserRequest
+	26, // 27: access.v1.RequestService.ListServices:input_type -> access.v1.ListServicesRequest
+	28, // 28: access.v1.RequestService.Health:input_type -> access.v1.HealthRequest
+	30, // 29: access.v1.IntegrationService.Authenticate:input_type -> access.v1.AuthenticateRequest
+	32, // 30: access.v1.IntegrationService.CreateErpAccessRequest:input_type -> access.v1.CreateErpAccessRequestRequest
+	34, // 31: access.v1.IntegrationService.GetErpAccessRequest:input_type -> access.v1.GetErpAccessRequestRequest
+	35, // 32: access.v1.IntegrationService.ListErpAccessRequests:input_type -> access.v1.ListErpAccessRequestsRequest
+	37, // 33: access.v1.IntegrationService.ListErpUsers:input_type -> access.v1.ListErpUsersRequest
+	24, // 34: access.v1.IntegrationService.UpsertUser:input_type -> access.v1.UpsertUserRequest
+	39, // 35: access.v1.IntegrationService.ListErpServices:input_type -> access.v1.ListErpServicesRequest
+	28, // 36: access.v1.IntegrationService.Health:input_type -> access.v1.HealthRequest
+	6,  // 37: access.v1.RequestService.CreateAccessRequest:output_type -> access.v1.CreateAccessRequestResponse
+	4,  // 38: access.v1.RequestService.GetAccessRequest:output_type -> access.v1.AccessRequest
+	9,  // 39: access.v1.RequestService.ListAccessRequests:output_type -> access.v1.ListAccessRequestsResponse
+	11, // 40: access.v1.RequestService.SyncAccessRequest:output_type -> access.v1.SyncAccessRequestResponse
+	13, // 41: access.v1.RequestService.SyncAll:output_type -> access.v1.SyncAllResponse
+	17, // 42: access.v1.RequestService.GetDashboardStats:output_type -> access.v1.DashboardStats
+	21, // 43: access.v1.RequestService.GetAnalytics:output_type -> access.v1.Analytics
+	23, // 44: access.v1.RequestService.ListUsers:output_type -> access.v1.ListUsersResponse
+	25, // 45: access.v1.RequestService.UpsertUser:output_type -> access.v1.UpsertUserResponse
+	27, // 46: access.v1.RequestService.ListServices:output_type -> access.v1.ListServicesResponse
+	29, // 47: access.v1.RequestService.Health:output_type -> access.v1.HealthResponse
+	31, // 48: access.v1.IntegrationService.Authenticate:output_type -> access.v1.AuthenticateResponse
+	33, // 49: access.v1.IntegrationService.CreateErpAccessRequest:output_type -> access.v1.ErpAccessRequest
+	33, // 50: access.v1.IntegrationService.GetErpAccessRequest:output_type -> access.v1.ErpAccessRequest
+	36, // 51: access.v1.IntegrationService.ListErpAccessRequests:output_type -> access.v1.ListErpAccessRequestsResponse
+	38, // 52: access.v1.IntegrationService.ListErpUsers:output_type -> access.v1.ListErpUsersResponse
+	25, // 53: access.v1.IntegrationService.UpsertUser:output_type -> access.v1.UpsertUserResponse
+	40, // 54: access.v1.IntegrationService.ListErpServices:output_type -> access.v1.ListErpServicesResponse
+	29, // 55: access.v1.IntegrationService.Health:output_type -> access.v1.HealthResponse
+	37, // [37:56] is the sub-list for method output_type
+	18, // [18:37] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_access_v1_access_proto_init() }
@@ -3104,7 +3261,7 @@ func file_access_v1_access_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_access_v1_access_proto_rawDesc), len(file_access_v1_access_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   39,
+			NumMessages:   41,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
