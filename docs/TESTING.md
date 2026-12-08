@@ -149,6 +149,14 @@ curl -s http://localhost/api/v1/auth/login \
 - `enabled=false`: login 401; повторный upsert `enabled=true` восстанавливает доступ.
 - UI `/users`: модалка создания с Email/ФИО/паролем/ролями/Telegram ID; создан `UI User`, список обновился без ошибок console.
 
+## 4.6. Реальная отправка Telegram
+
+- Code action запускается в Deno; `NODE_USE_ENV_PROXY` не применяется.
+- Flow 1 использует `Deno.createHttpClient` с `http://ap-proxy:8080`, только для `api.telegram.org`.
+- Созданы `AR-2026-00026` (`message_id=11`) и финальная `AR-2026-00027` (`message_id=12`); Flow 1 `SUCCEEDED`, `notification_sent_at` заполнен.
+- `ap-proxy` log: `... -> 1@socks5://host.docker.internal:10808 -> api.telegram.org:443`.
+- Сообщение получено в Telegram (проверено пользователем/боте).
+
 ## 5. Проверка Frontend
 
 ```bash

@@ -1,7 +1,7 @@
 name: accessflow
 
 # ---------------------------------------------------------------------------
-# AccessFlow Р В Р вЂ Р В РІР‚С™Р Р†Р вЂљРЎСљ full local/demo stack.
+# AccessFlow Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р В РІР‚С™Р РЋРЎС™ full local/demo stack.
 #
 # Public entry points:
 #   http://localhost/          React UI + Nginx reverse proxy
@@ -415,6 +415,10 @@ services:
   ap-worker:
     image: ghcr.io/activepieces/activepieces:0.94.0
     environment:
+      NODE_USE_ENV_PROXY: "1"
+      HTTP_PROXY: http://ap-proxy:8080
+      HTTPS_PROXY: http://ap-proxy:8080
+      NO_PROXY: localhost,127.0.0.1,ap-app,ap-postgres,ap-redis,erpnext-frontend,integration-service
       AP_CONTAINER_TYPE: WORKER
       AP_ENVIRONMENT: prod
       AP_FRONTEND_URL: http://ap-app:80
@@ -448,8 +452,10 @@ services:
     depends_on:
       ap-app:
         condition: service_started
+      ap-proxy:
+        condition: service_started
     stop_grace_period: 400s
-    networks: [accessflow]
+    networks: [ accessflow ]
     restart: unless-stopped
 
   # =========================================================================
@@ -676,6 +682,18 @@ services:
       timeout: 5s
       retries: 10
     networks: [accessflow]
+    restart: unless-stopped
+
+  ap-proxy:
+    image: ginuerzh/gost
+    container_name: accessflow-ap-proxy
+    command:
+      - "-L=http://:8080"
+      - "-F=socks5://host.docker.internal:10808"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - accessflow
     restart: unless-stopped
 
 volumes:

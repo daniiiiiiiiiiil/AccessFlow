@@ -18,6 +18,7 @@ const checks = [
   ["Flow 1 includes reason", code1.includes("Причина:")],
   ["Flow 1 claims notification", code1.includes("claim_access_request_notification")],
   ["Flow 1 handles Telegram failure", code1.includes("release_access_request_notification")],
+  ["Flow 1 uses explicit Deno proxy for Telegram", code1.includes("createHttpClient") && code1.includes("ap-proxy")],
   ["Flow 2 validates Telegram secret", code2.includes("x-telegram-bot-api-secret-token")],
   ["Flow 2 validates approver", code2.includes("approver_telegram_id") && code2.includes("fromId")],
   ["Flow 2 validates message id", code2.includes("telegram_message_id")],

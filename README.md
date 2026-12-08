@@ -250,6 +250,10 @@ GITHUB_REPOSITORY_URL=
 GITHUB_PROJECTS_URL=
 ```
 
+## Telegram через Activepieces и прокси
+
+Code action Activepieces выполняется в **Deno**, поэтому `NODE_USE_ENV_PROXY`/`HTTPS_PROXY` из `ap-worker` не действуют на `fetch` внутри Code. Flow 1 использует явный `Deno.createHttpClient({ proxy: { url: "http://ap-proxy:8080" } })` только для `api.telegram.org`. Внутренние адреса (`erpnext-frontend`, `integration-service`) идут напрямую. Не удаляйте `ap-proxy` и не отключайте TLS.
+
 ## Известные ограничения
 
 - Реальная отправка Telegram и реальный callback из Telegram не проверены без `TELEGRAM_BOT_TOKEN` и HTTPS-домена.

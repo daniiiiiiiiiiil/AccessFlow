@@ -49,6 +49,27 @@ const replacements = {
   __TELEGRAM_WEBHOOK_SECRET__: env.TELEGRAM_WEBHOOK_SECRET || "",
 };
 
+
+const requiredSecrets = [
+    "ERPNEXT_API_KEY",
+    "ERPNEXT_API_SECRET",
+    "ERPNEXT_INTEGRATION_TOKEN",
+    "ERPNEXT_WEBHOOK_SECRET",
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_WEBHOOK_SECRET",
+];
+
+const missingSecrets = requiredSecrets.filter(
+    (name) => !env[name]?.trim()
+);
+
+if (missingSecrets.length > 0) {
+    console.error("Не заполнены переменные в .env:");
+    console.error(missingSecrets.join("\n"));
+    process.exit(1);
+}
+
+
 function replaceDeep(value) {
   if (typeof value === "string") {
     let result = value;

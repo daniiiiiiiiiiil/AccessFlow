@@ -151,6 +151,16 @@ backend/notification-service/
 - gRPC `UpsertUser` добавлен в IntegrationService и RequestService; API Gateway `POST /api/v1/users` (admin-only) вызывает ERPNext, обновляет integration DB и request projection.
 - Frontend UsersPage: модалка создания/редактирования, роли, Telegram ID, пароль, активность; после успеха инвалидирует список.
 
+## 3.13. Реальная отправка Telegram через Activepieces
+
+**Симптом:** Code action `sendMessage` падал с `TCP connection refused`, хотя `node fetch getMe` из `ap-worker` работал через прокси.
+
+**Причина:** Code action Activepieces выполняется в **Deno** (`$deno$stdin.mts`), а не в Node. Deno не наследует `NODE_USE_ENV_PROXY`/`HTTPS_PROXY`; Code шёл напрямую в `api.telegram.org:443`, где Windows-сеть отклоняла соединение. `ap-proxy` и SOCKS5 были исправны.
+
+**Исправление:** в Code Flow 1 добавлен явный `Deno.createHttpClient({ proxy: { url: "http://ap-proxy:8080" }})`, применяемый только к `api.telegram.org`; внутренние URL остаются прямыми.
+
+**Проверка:** создана реальная заявка `AR-2026-00026` (`telegram_message_id=11`), затем повторная финальная `AR-2026-00027` (`telegram_message_id=12`); Flow 1 завершился `SUCCEEDED`, `notification_sent_at` заполнен; в логах `ap-proxy` виден маршрут `api.telegram.org:443` через SOCKS5. Сообщения реально отправлены в Telegram.
+
 ## 4. Новые Go-модули и зависимости
 
 | Сервис | Модуль | Ключевые зависимости | БД/миграции |

@@ -88,6 +88,19 @@
   6. При 403/409/410/422 — сообщить пользователю, не менять статус.
   7. При сети/5xx — fallback в Integration Service.
 
+### 2.3.1. Прокси для Telegram из Code action
+
+Code action Activepieces 0.94 выполняется в **Deno**, а не в Node. Поэтому `NODE_USE_ENV_PROXY=1` и `HTTPS_PROXY` из `ap-worker` не применяются к `fetch` внутри Code. Flow 1 создаёт явный клиент:
+
+```js
+const telegramClient = Deno.createHttpClient({
+  proxy: { url: inputs.telegramProxy || "http://ap-proxy:8080" }
+});
+const response = await fetch(telegramUrl, { ..., client: telegramClient });
+```
+
+`ap-proxy` (gost) поднимает HTTP-прокси и отправляет трафик через SOCKS5 Windows (`host.docker.internal:10808`). Прокси применяется только к `api.telegram.org`; ERPNext и внутренние сервисы идут напрямую по `NO_PROXY`. TLS не отключается.
+
 ### 2.4. Почему Code, а не Telegram piece
 
 В self-hosted 0.94 каталог pieces зависит от cloud registry; для воспроизводимости выбран webhook + Code. Это **реальный Activepieces Flow** (триггер, шаги, публикация, выполнение), а Telegram Bot API вызывается напрямую с проверкой secret token. Для production можно заменить Code на нативные Telegram/HTTP pieces без изменения бизнес-контракта.
