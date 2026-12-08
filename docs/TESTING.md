@@ -157,6 +157,14 @@ curl -s http://localhost/api/v1/auth/login \
 - `ap-proxy` log: `... -> 1@socks5://host.docker.internal:10808 -> api.telegram.org:443`.
 - Сообщение получено в Telegram (проверено пользователем/боте).
 
+## 4.7. Telegram inline-кнопки без webhook
+
+- `telegram-poller` выполняет `deleteWebhook` и long polling `getUpdates`.
+- Poller forwarded callback `ar:AR-2026-00028:A`; Flow 2 `SUCCEEDED`.
+- `AR-2026-00028` → `Approved`, `decision_source=Telegram`.
+- Flow 2 answers/edits message через Deno proxy.
+- Если настроен публичный webhook, остановить poller.
+
 ## 5. Проверка Frontend
 
 ```bash

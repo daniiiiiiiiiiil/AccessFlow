@@ -250,6 +250,17 @@ GITHUB_REPOSITORY_URL=
 GITHUB_PROJECTS_URL=
 ```
 
+## Telegram-кнопки без публичного HTTPS
+
+В локальной среде Telegram не может вызвать `http://localhost`, поэтому кнопки поддерживаются сервисом `telegram-poller`. Он делает `deleteWebhook` + `getUpdates`, забирает `callback_query` через `ap-proxy` и отправляет update во Flow 2 внутри Docker-сети. Публичный туннель не требуется.
+
+```bash
+docker compose up -d telegram-poller
+docker compose logs -f telegram-poller
+```
+
+Если позже настроен публичный HTTPS-webhook, poller нужно остановить, иначе Telegram-режимы будут конфликтовать.
+
 ## Telegram через Activepieces и прокси
 
 Code action Activepieces выполняется в **Deno**, поэтому `NODE_USE_ENV_PROXY`/`HTTPS_PROXY` из `ap-worker` не действуют на `fetch` внутри Code. Flow 1 использует явный `Deno.createHttpClient({ proxy: { url: "http://ap-proxy:8080" } })` только для `api.telegram.org`. Внутренние адреса (`erpnext-frontend`, `integration-service`) идут напрямую. Не удаляйте `ap-proxy` и не отключайте TLS.

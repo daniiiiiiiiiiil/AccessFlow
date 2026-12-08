@@ -161,6 +161,12 @@ backend/notification-service/
 
 **Проверка:** создана реальная заявка `AR-2026-00026` (`telegram_message_id=11`), затем повторная финальная `AR-2026-00027` (`telegram_message_id=12`); Flow 1 завершился `SUCCEEDED`, `notification_sent_at` заполнен; в логах `ap-proxy` виден маршрут `api.telegram.org:443` через SOCKS5. Сообщения реально отправлены в Telegram.
 
+## 3.14. Telegram inline-кнопки без публичного webhook
+
+`getWebhookInfo` показал пустой `url` и 12 pending updates — Telegram не мог доставить callback на localhost. Добавлен `telegram-poller`: long polling `getUpdates` через `ap-proxy`, затем POST update во Flow 2 (`http://ap-app/...`). Flow 2 также использует `Deno.createHttpClient` для `answerCallbackQuery`/`editMessageText`.
+
+Проверка: ранее нажатая кнопка `ar:AR-2026-00028:A` доставлена poller-ом; Flow 2 `SUCCEEDED`; `AR-2026-00028` стала `Approved`, `decision_source=Telegram`, `decision_by=napalkov-danil@list.ru`.
+
 ## 4. Новые Go-модули и зависимости
 
 | Сервис | Модуль | Ключевые зависимости | БД/миграции |

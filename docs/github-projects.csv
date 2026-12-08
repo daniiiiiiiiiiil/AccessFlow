@@ -50,3 +50,4 @@ Title,Description,Priority,Acceptance Criteria,Status,Dependencies,Result
 "Users API","POST /api/v1/users admin-only + projection","Critical","201 and list update","Done","gRPC","verified"
 "Users UI","Create/edit modal with roles and Telegram","High","Form works, list refreshes","Done","Frontend","verified"
 "Telegram Deno proxy","Explicit Deno proxy client for sendMessage","Critical","Real message id and SUCCEEDED flow","Done","Flow 1","AR-2026-00026"
+"Telegram callback poller","Long polling callback_query to Flow 2 without public HTTPS","Critical","Button updates request in ERPNext","Done","telegram-poller","AR-2026-00028"

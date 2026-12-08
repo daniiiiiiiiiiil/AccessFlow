@@ -684,6 +684,30 @@ services:
     networks: [accessflow]
     restart: unless-stopped
 
+  telegram-poller:
+    image: node:24-alpine
+    container_name: accessflow-telegram-poller
+    working_dir: /app
+    command: ["node", "poller.js"]
+    volumes:
+      - ./telegram-poller:/app:ro
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET}
+      TELEGRAM_FLOW2_WEBHOOK_URL: ${TELEGRAM_FLOW2_WEBHOOK_URL:-http://ap-app/api/v1/webhooks/MHk5QhDiPhsbU5LuY9Tnk}
+      TELEGRAM_POLL_TIMEOUT: "25"
+      NODE_USE_ENV_PROXY: "1"
+      HTTP_PROXY: http://ap-proxy:8080
+      HTTPS_PROXY: http://ap-proxy:8080
+      NO_PROXY: localhost,127.0.0.1,ap-app,ap-postgres,ap-redis,erpnext-frontend,integration-service
+    depends_on:
+      ap-app:
+        condition: service_started
+      ap-proxy:
+        condition: service_started
+    networks: [accessflow]
+    restart: unless-stopped
+
   ap-proxy:
     image: ginuerzh/gost
     container_name: accessflow-ap-proxy

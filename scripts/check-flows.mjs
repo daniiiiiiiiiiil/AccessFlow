@@ -27,6 +27,7 @@ const checks = [
   ["Flow 2 answers callback", code2.includes("answerCallbackQuery")],
   ["Flow 2 removes keyboard on final result", code2.includes("removeKeyboard")],
   ["Flow 2 has fallback", code2.includes("fallback/decisions")],
+  ["Flow 2 uses explicit Deno proxy for Telegram", code2.includes("createHttpClient") && code2.includes("ap-proxy")],
 ];
 
 let failed = 0;
