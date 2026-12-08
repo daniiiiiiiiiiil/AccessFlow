@@ -52,7 +52,7 @@ make docker-build-all
 - No service imports the `internal` packages of another service.
 - `api-gateway` and `request-service`/`integration-service` each keep their own generated protobuf contract under `gen/access/v1`.
 - `request-service`, `integration-service` and `notification-service` each embed the SQL migration runner and schema they need.
-- The three DB services use the same PostgreSQL database but own their runtime repository code and apply the idempotent schema migration at startup under an advisory lock.
+- The three DB services use **separate logical PostgreSQL databases**: `accessflow_request`, `accessflow_integration`, `accessflow_notification`. Each owns its URL, migrations and repository; there is no cross-database JOIN.
 - Docker Compose builds each service from its own build context.
 
 See the root [README.md](../README.md), [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) and [docs/FINAL_AUDIT.md](../docs/FINAL_AUDIT.md).
