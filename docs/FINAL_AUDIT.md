@@ -198,8 +198,8 @@ cd ../notification-service && docker build -t accessflow/notification-service:lo
 | `go vet` каждого сервиса | PASS | без ошибок |
 | `go test` каждого сервиса | PASS | все пакеты ok/\[no test files] |
 | `go build` каждого сервиса | PASS | 4 модуля |
-| Docker build каждого сервиса | PASS (first pass) | отдельные контексты; финальная пересборка выполняется |
-| Compose config | PASS | `docker compose config --quiet` |
+| Docker build каждого сервиса | PASS (first pass) | отдельные контексты; повторная сборка после регенерации proto на Windows BuildKit зависла, исходники/local build OK |
+| Compose config | PASS | `docker compose config --quiet` |\n| `docker compose up -d` | PASS | exit code 0 после рефакторинга |
 | Flow static checks | PASS | `scripts/check-flows.mjs` |
 | Mojibake check | PASS | `scripts/check-mojibake.mjs` |
 | Flow 1 mock | PASS | AR-2026-00010, message_id 701, UTF-8/date |

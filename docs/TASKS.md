@@ -78,9 +78,9 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 | T-55 | 13. Рефакторинг | Разделить Backend на независимые Go-модули | Critical | У каждого сервиса свои go.mod/go.sum/Dockerfile/Makefile/README; нет общих internal | Done | T-54 | 4 модуля, независимые build/test OK |
 | T-56 | 13. Рефакторинг | Исправить mojibake в Activepieces Flow | Critical | Русский текст корректен, автоматическая проверка | Done | T-20 | `scripts/check-mojibake.mjs` |
 | T-57 | 13. Рефакторинг | Добавить дату создания в Telegram-карточку | High | Карточка содержит номер, сотрудника, ресурс, причину, дату, кнопки | Done | T-18 | шаблон Flow 1 |
-| T-58 | 13. Рефакторинг | Независимые Dockerfile и Compose build contexts | Critical | `docker compose build` из каждой директории | Testing | T-55 | сборка выполняется |
+| T-58 | 13. Рефакторинг | Независимые Dockerfile и Compose build contexts | Critical | `docker compose build` из каждой директории | Review | T-55 | первичная сборка 4 образов PASS; повторная BuildKit-сборка зависла на Windows |
 | T-59 | 13. Рефакторинг | Чистая установка Frontend | High | `npm ci` + `npm run build` с нуля | Done | T-34 | build PASS |
 | T-60 | 13. Рефакторинг | Повторный E2E после рефакторинга | Critical | UI/API/Flow работают на новых образах | Done | T-55 | smoke PASS, Flow 2 PASS |
 | T-61 | 13. Рефакторинг | FINAL_AUDIT и чистый ZIP | High | Аудит, ограничения, архив без секретов | In Progress | T-55 | — |
-| T-62 | 13. Рефакторинг | Secret/architecture final scan | High | Нет .env, кросс-импортов, общих модулей | Review | T-55 | — |
+| T-62 | 13. Рефакторинг | Secret/architecture final scan | High | Нет .env, кросс-импортов, общих модулей | Done | T-55 | secret scan OK, cross-import scanner OK |
 | T-63 | 13. Рефакторинг | Обновить GitHub Projects CSV | Medium | Задачи refactor/encoding включены | Done | T-55 | docs/github-projects.csv |
