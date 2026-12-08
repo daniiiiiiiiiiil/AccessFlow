@@ -9,44 +9,38 @@ import (
 	"strings"
 	"time"
 
+	accessv1 "github.com/accessflow/access-management/backend/notification-service/gen/access/v1"
 	"github.com/accessflow/access-management/backend/notification-service/internal/core/domain"
 	"github.com/accessflow/access-management/backend/notification-service/internal/core/kafka"
 	"github.com/accessflow/access-management/backend/notification-service/internal/core/store"
 	"github.com/accessflow/access-management/backend/notification-service/internal/core/telegram"
 	"github.com/accessflow/access-management/backend/notification-service/pkg/config"
+	"google.golang.org/grpc/metadata"
 )
 
 type Service struct {
-	cfg    *config.Config
-	store  *store.Store
-	client *telegram.Client
-	topics kafka.Topics
-	log    *slog.Logger
+	cfg         *config.Config
+	store       *store.Store
+	client      *telegram.Client
+	integration accessv1.IntegrationServiceClient
+	topics      kafka.Topics
+	log         *slog.Logger
 }
 
-func New(cfg *config.Config, st *store.Store, client *telegram.Client, topics kafka.Topics, log *slog.Logger) *Service {
-	return &Service{cfg: cfg, store: st, client: client, topics: topics, log: log}
+func New(cfg *config.Config, st *store.Store, client *telegram.Client, integration accessv1.IntegrationServiceClient, topics kafka.Topics, log *slog.Logger) *Service {
+	return &Service{cfg: cfg, store: st, client: client, integration: integration, topics: topics, log: log}
 }
 
 func (s *Service) HandleStatusChanged(ctx context.Context, event kafka.Event) error {
-	var payload struct {
-		RequestID string `json:"request_id"`
-		ID        string `json:"id"`
-		Status    string `json:"status"`
-	}
-	if err := json.Unmarshal(event.Payload, &payload); err != nil {
+	var request domain.AccessRequest
+	if err := json.Unmarshal(event.Payload, &request); err != nil {
 		return err
 	}
-	requestID := payload.RequestID
-	if requestID == "" {
-		requestID = payload.ID
+	if request.ID == "" {
+		request.ID = request.RequestID
 	}
-	if requestID == "" {
-		return errors.New("status event has no request id")
-	}
-	request, err := s.store.GetRequest(ctx, requestID)
-	if err != nil {
-		return err
+	if request.ID == "" {
+		return errors.New("status event has no request")
 	}
 	if request.Status != domain.StatusApproved && request.Status != domain.StatusRejected {
 		return nil
@@ -55,17 +49,20 @@ func (s *Service) HandleStatusChanged(ctx context.Context, event kafka.Event) er
 		s.log.WarnContext(ctx, "telegram is not configured; status receipt skipped", "request_id", request.ID)
 		return nil
 	}
-	requester, err := s.store.GetUser(ctx, request.Requester)
-	if err != nil || strings.TrimSpace(requester.TelegramUserID) == "" {
+	requesterTelegramID, err := s.requesterTelegramID(ctx, request.Requester)
+	if err != nil {
+		return err
+	}
+	if requesterTelegramID == "" {
 		s.log.InfoContext(ctx, "requester has no telegram id; status receipt skipped", "request_id", request.ID, "requester", request.Requester)
 		return nil
 	}
-	text := statusMessage(request)
+	text := statusMessage(&request)
 	payloadJSON, _ := json.Marshal(map[string]string{"text": text})
 	created, err := s.store.CreateNotificationAttempt(ctx, store.NotificationAttempt{
 		RequestID: request.ID,
 		Kind:      "status_receipt",
-		Recipient: requester.TelegramUserID,
+		Recipient: requesterTelegramID,
 		Payload:   payloadJSON,
 	})
 	if err != nil {
@@ -164,6 +161,26 @@ func (s *Service) Ready(ctx context.Context) error {
 		return errors.New("TELEGRAM_BOT_TOKEN is not configured")
 	}
 	return nil
+}
+
+// requesterTelegramID resolves the recipient through the Integration Service.
+// Notification owns only notification_attempts and must not read another
+// service's users table (each service has its own PostgreSQL database).
+func (s *Service) requesterTelegramID(ctx context.Context, requester string) (string, error) {
+	if s.integration == nil || strings.TrimSpace(requester) == "" {
+		return "", nil
+	}
+	ctx = metadata.AppendToOutgoingContext(ctx, "x-internal-token", s.cfg.InternalToken)
+	resp, err := s.integration.ListErpUsers(ctx, &accessv1.ListErpUsersRequest{Search: requester})
+	if err != nil {
+		return "", fmt.Errorf("lookup requester in integration service: %w", err)
+	}
+	for _, user := range resp.GetUsers() {
+		if user.GetName() == requester || strings.EqualFold(user.GetEmail(), requester) {
+			return user.GetTelegramUserId(), nil
+		}
+	}
+	return "", nil
 }
 
 func statusMessage(request *domain.AccessRequest) string {

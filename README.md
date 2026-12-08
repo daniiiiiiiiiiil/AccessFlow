@@ -2,7 +2,7 @@
 
 AccessFlow — учебно-боевой проект сквозного бизнес-процесса выдачи сотрудникам доступов к корпоративным сервисам. Заявка является объектом учёта **ERPNext**, согласование выполняется **одной кнопкой в Telegram**, а решение автоматически возвращается в **ту же самую** заявку. Вся инфраструктура поднимается через Docker Compose.
 
-> Главный принцип: **ERPNext — источник истины**. PostgreSQL Go-сервисов хранит read model, журналы интеграций, идемпотентность и outbox, но не подменяет ERPNext.
+> Главный принцип: **ERPNext — источник истины**. PostgreSQL Go-сервисов хранит read model, журналы интеграций, идемпотентность и outbox, но не подменяет ERPNext. У каждого DB-сервиса своя логическая PostgreSQL-база: `accessflow_request`, `accessflow_integration`, `accessflow_notification`.
 
 ## Что реализовано
 
@@ -180,7 +180,8 @@ curl -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
 | POST | `/api/v1/requests/sync` | полная синхронизация (admin) |
 | GET | `/api/v1/dashboard` | KPI и тренд |
 | GET | `/api/v1/analytics?days=30` | аналитика |
-| GET | `/api/v1/users` | пользователи и Telegram-привязка |
+| GET | `/api/v1/users` | admin-only: полный справочник и Telegram-привязка |
+| GET | `/api/v1/directory/users` | минимальный справочник для формы создания |
 | GET | `/api/v1/services` | справочник сервисов |
 
 Пример:

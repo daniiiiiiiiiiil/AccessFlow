@@ -110,7 +110,7 @@ curl -s http://localhost/api/v1/auth/login \
 - `GET /api/v1/services`;
 - `GET /api/v1/dashboard` (исправление SQL trend; после финальной сборки);
 - `Idempotency-Key` при создании: повтор вернул `idempotent_replay=true`, тот же `AR-2026-00009`.
-- `GET /api/v1/users` вернул 4 профиля после исправления серверного `list_users_for_integration`.
+- `GET /api/v1/users` вернул 3 бизнес-профиля после исправления серверного `list_users_for_integration`; `/directory/users` — 3.
 
 ## 4.1. Проверка после рефакторинга Backend
 
@@ -127,7 +127,20 @@ curl -s http://localhost/api/v1/auth/login \
 - Flow 1 с mock Bot API: `AR-2026-00010`, `message_id=701`, `notification_sent_at` заполнен, в тексте есть `Заявка:`, `Создана:`, `Причина:`, обе кнопки; mojibake нет.
 - Flow 2: `AR-2026-00008` переведена в **Approved**, `AR-2026-00010` — в **Rejected** после synthetic callback через реальный Activepieces; Flow run `SUCCEEDED`.
 
-## 4.3. E2E smoke\n\n`tests/e2e/smoke.ps1` проверяет login, dashboard, идемпотентное создание (`AR-2026-00012`) и detail. Результат: `SMOKE TEST PASSED`.\n\n## 5. Проверка Frontend
+## 4.3. Изоляция БД, IDOR и административные права
+
+- В PostgreSQL созданы отдельные БД `accessflow_request`, `accessflow_integration`, `accessflow_notification`; запросы к ним идут по отдельным `DATABASE_URL`.
+- Request DB содержит заявки/проекцию; Integration DB — directory/events/decision intents; Notification DB — notification attempts.
+- `GET /api/v1/users` от requester — **403**; от admin — **200**.
+- `GET /api/v1/directory/users` от requester — **200**, 3 пользователя без email.
+- IDOR: заявка `AR-2026-00013` создана от approver с другим approver; requester вызвал `POST /requests/AR-2026-00013/sync` — **403 FORBIDDEN**.
+- Outbox: в `accessflow_request.outbox_events` присутствуют lease-колонки; опубликовано 20 событий, 0 «залипших» lease.
+
+## 4.4. E2E smoke
+
+`tests/e2e/smoke.ps1` проверяет login, dashboard, идемпотентное создание (`AR-2026-00012`) и detail. Результат: `SMOKE TEST PASSED`.
+
+## 5. Проверка Frontend
 
 ```bash
 cd frontend

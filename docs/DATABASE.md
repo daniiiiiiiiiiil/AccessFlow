@@ -1,6 +1,14 @@
 # PostgreSQL: схема и решения
 
-PostgreSQL используется **только Go-сервисами**. ERPNext остаётся в MariaDB и является источником истины. База Go — это read model + технические журналы + очереди надёжности.
+PostgreSQL используется **только Go-сервисами**. ERPNext остаётся в MariaDB и является источником истины. Каждый сервис, которому нужна БД, имеет **свою логическую базу PostgreSQL**; прямых cross-database JOIN нет.
+
+| База | Владелец | Назначение |
+|---|---|---|
+| `accessflow_request` | request-service | заявки, read model, пользователи/сервисы (проекция), outbox, idempotency |
+| `accessflow_integration` | integration-service | integration events, decision intents, directory users/services |
+| `accessflow_notification` | notification-service | notification attempts |
+
+`accessflow_request` получает справочник пользователей/сервисов через gRPC Integration Service. Notification получает заявку из тела Kafka-события, а Telegram ID заявителя — через gRPC `ListErpUsers`. Это исключает чтение чужой БД.
 
 ## 1. ER-диаграмма
 
@@ -228,4 +236,4 @@ Worker Integration Service забирает до 20 intents с `FOR UPDATE SKIP 
 
 ## 6. Миграции
 
-`backend/<service>/migrations/sql/0001_init.sql`; каждый DB-сервис имеет собственный embed-runner и применяет миграции при старте под advisory lock `721337401`. Отдельного общего `migrate`-контейнера больше нет.
+`backend/<service>/migrations/sql/*.sql`; каждый DB-сервис имеет собственный embed-runner и применяет миграции при старте под advisory lock `721337401`. Отдельного общего `migrate`-контейнера больше нет. Request Service дополнительно применяет `0002_outbox_leases.sql` (lease-колонки outbox).

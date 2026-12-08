@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -32,10 +33,15 @@ type Service struct {
 	topics      kafka.Topics
 	log         *slog.Logger
 	syncMu      sync.Mutex
+	workerID    string
 }
 
 func New(cfg *config.Config, st *store.Store, integration accessv1.IntegrationServiceClient, producer *kafka.Producer, topics kafka.Topics, log *slog.Logger) *Service {
-	return &Service{cfg: cfg, store: st, integration: integration, producer: producer, topics: topics, log: log}
+	host, _ := os.Hostname()
+	return &Service{
+		cfg: cfg, store: st, integration: integration, producer: producer, topics: topics, log: log,
+		workerID: host + "-" + uuid.NewString()[:8],
+	}
 }
 
 func (s *Service) Create(ctx context.Context, req *accessv1.CreateAccessRequestRequest) (*accessv1.CreateAccessRequestResponse, error) {
@@ -188,7 +194,10 @@ func (s *Service) List(ctx context.Context, req *accessv1.ListAccessRequestsRequ
 	}, nil
 }
 
-func (s *Service) SyncOne(ctx context.Context, requestID, actor string) (*accessv1.SyncAccessRequestResponse, error) {
+func (s *Service) SyncOne(ctx context.Context, requestID, actor, viewer string, roles []string) (*accessv1.SyncAccessRequestResponse, error) {
+	if strings.TrimSpace(viewer) == "" {
+		return nil, status.Error(codes.Unauthenticated, "viewer is required")
+	}
 	erpCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	erp, err := s.integration.GetErpAccessRequest(erpCtx, &accessv1.GetErpAccessRequestRequest{RequestId: requestID})
@@ -198,6 +207,11 @@ func (s *Service) SyncOne(ctx context.Context, requestID, actor string) (*access
 	domainReq := convert.FromAccessRequest(erp.GetRequest())
 	if domainReq == nil {
 		return nil, status.Error(codes.NotFound, "request not found")
+	}
+	// IDOR guard: synchronization must never reveal or refresh a request the
+	// caller cannot read. The check is server-side, not only in the UI.
+	if !domain.CanView(domainReq, viewer, roles) {
+		return nil, status.Error(codes.PermissionDenied, "access to this request is denied")
 	}
 	created, changed, err := s.upsertFromERPWithResult(ctx, domainReq)
 	if err != nil {
@@ -395,26 +409,26 @@ func (s *Service) RunOutbox(ctx context.Context) {
 }
 
 func (s *Service) PublishOutboxOnce(ctx context.Context) error {
-	events, err := s.store.FetchOutboxBatch(ctx, 50)
+	events, err := s.store.ClaimOutboxBatch(ctx, 50, s.workerID)
 	if err != nil {
 		return err
 	}
 	for _, event := range events {
 		topic := s.topicFor(event.EventType)
 		if topic == "" {
-			_ = s.store.MarkOutboxError(ctx, event.ID, "unknown event type")
+			_ = s.store.MarkOutboxError(ctx, event.ID, s.workerID, "unknown event type")
 			continue
 		}
 		var payload any
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
-			_ = s.store.MarkOutboxError(ctx, event.ID, "invalid payload")
+			_ = s.store.MarkOutboxError(ctx, event.ID, s.workerID, "invalid payload")
 			continue
 		}
 		if _, err := s.producer.Publish(ctx, topic, event.AggregateID, event.EventType, "request-service", payload); err != nil {
-			_ = s.store.MarkOutboxError(ctx, event.ID, err.Error())
+			_ = s.store.MarkOutboxError(ctx, event.ID, s.workerID, err.Error())
 			continue
 		}
-		if err := s.store.MarkOutboxPublished(ctx, event.ID); err != nil {
+		if err := s.store.MarkOutboxPublished(ctx, event.ID, s.workerID); err != nil {
 			s.log.ErrorContext(ctx, "could not mark outbox event published", "event_id", event.ID, "error", err)
 		}
 	}
@@ -467,7 +481,7 @@ func (s *Service) RunERPChangedConsumer(ctx context.Context, consumer *kafka.Con
 			if requestID == "" {
 				return fmt.Errorf("event has no request id")
 			}
-			_, err := s.SyncOne(handlerCtx, requestID, "kafka")
+			_, err := s.SyncOne(handlerCtx, requestID, "kafka", "system", []string{domain.RoleAdmin})
 			return err
 		}); err != nil {
 			s.log.ErrorContext(ctx, "ERP changed consumer stopped", "error", err)

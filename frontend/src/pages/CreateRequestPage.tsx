@@ -51,7 +51,7 @@ export default function CreateRequestPage() {
   const [idempotencyKey] = useState(() => newIdempotencyKey());
   const [services, setServices] = useState<string[]>([]);
 
-  const usersQuery = useQuery({ queryKey: ["users", "form"], queryFn: () => api.users({ page_size: 100 }) });
+  const usersQuery = useQuery({ queryKey: ["directory-users", "form"], queryFn: () => api.directoryUsers() });
   const servicesQuery = useQuery({ queryKey: ["services"], queryFn: () => api.services() });
 
   const {
@@ -177,7 +177,8 @@ export default function CreateRequestPage() {
                       <option value="">Выберите сотрудника</option>
                       {users.map((user) => (
                         <option key={user.name} value={user.name}>
-                          {user.full_name || user.name} · {user.email}
+                          {user.full_name || user.name}
+                          {user.email ? ` · ${user.email}` : ""}
                         </option>
                       ))}
                     </select>

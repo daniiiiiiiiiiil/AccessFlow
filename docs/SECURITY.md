@@ -116,6 +116,26 @@
 - SQL: параметры, белый список `sort_by`.
 - Telegram: длина callback_data, парсинг strict regex.
 
+## 9.1. IDOR и административные endpoints
+
+- `POST /api/v1/requests/{id}/sync` передаёт `viewer` и `roles` в Request Service; после чтения заявки из ERPNext выполняется `domain.CanView`. Чужую заявку нельзя синхронизировать/раскрыть, даже зная `requestID`.
+- `GET /api/v1/users` закрыт `requireAdmin`; полный справочник с email/Telegram доступен только администратору.
+- `GET /api/v1/directory/users` — отдельный минимальный справочник для формы создания: имя, роли, Telegram-признак; без email и служебных полей.
+
+## 9.2. Изоляция баз данных
+
+- `accessflow_request`, `accessflow_integration`, `accessflow_notification` — отдельные логические PostgreSQL-базы.
+- Request Service не читает `users` из базы Integration Service: справочник синхронизируется через gRPC.
+- Notification Service получает заявку из тела Kafka-события, а Telegram ID заявителя — через gRPC Integration Service.
+- Cross-database JOIN и общий `DATABASE_URL` запрещены.
+
+## 9.3. Outbox и Kafka
+
+- Outbox-события выдаются пачкой через `FOR UPDATE SKIP LOCKED` и lease (`locked_until`, `locked_by`); два экземпляра сервиса не публикуют одно событие одновременно.
+- Публикация считается успешной только после fencing-update по `locked_by`; при сбое lease освобождается и событие повторяется.
+- Kafka consumer не коммитит offset, если handler упал и DLQ-публикация не удалась; сообщение будет доставлено повторно (at-least-once).
+- Потребители идемпотентны по состоянию/уникальным ключам.
+
 ## 10. Логирование
 
 - JSON-логи (`slog`), request_id, method/path/status/duration.

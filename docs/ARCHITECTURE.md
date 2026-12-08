@@ -222,12 +222,12 @@ sequenceDiagram
 
 - Consumer groups: `request-service`, `notification-service`, `notification-service-alerts`.
 - At-least-once, commit после успешной обработки; 3 попытки с backoff.
-- Outbox: `outbox_events` с `dedupe_key` и `published_at`; publisher запускается каждую секунду.
+- Outbox: `outbox_events` с `dedupe_key` и `published_at`; publisher запускается каждую секунду, выдаёт события через `FOR UPDATE SKIP LOCKED` + lease `locked_until/locked_by`, публикует и фиксирует `published_at` только владелец lease.
 - Отдельный DLQ-topic не вводится: ошибки фиксируются в `integration_events`/`decision_intents`/`notification_attempts`, а Request Service умеет восстанавливаться периодической сверкой.
 
 ## 7. PostgreSQL
 
-Один инстанс `postgres:16-alpine`, БД `access_management`. Таблицы: `users`, `access_services`, `access_requests`, `access_request_services`, `request_events`, `integration_events`, `notification_attempts`, `idempotency_keys`, `outbox_events`, `decision_intents`.
+Один инстанс `postgres:16-alpine`, но три отдельные логические БД: `accessflow_request` (request-service), `accessflow_integration` (integration-service), `accessflow_notification` (notification-service). Каждый сервис имеет собственный URL, миграции и repository. Справочник пользователей/сервисов в request DB — проекция, полученная через gRPC Integration Service; notification получает заявку из Kafka payload, а Telegram ID — через gRPC. Cross-database JOIN отсутствует.
 
 Read model можно удалить и восстановить из ERPNext. ERPNext использует MariaDB и не делит схему с Go.
 
@@ -271,6 +271,6 @@ host :19092 kafka (debug)
 ## 11. Осознанные упрощения
 
 - Один Kafka-брокер KRaft, replication factor 1 — для demo/теста; production требует ≥3 брокеров.
-- Один экземпляр каждого Go-сервиса; горизонтальное масштабирование возможно, но outbox publisher должен быть singleton или использовать SKIP LOCKED (сейчас выборка без блокировки; при нескольких экземплярах возможна дублирующая публикация, consumer'ы идемпотентны).
+- Горизонтальное масштабирование: outbox publisher использует `FOR UPDATE SKIP LOCKED` и fencing по `locked_by`, поэтому несколько экземпляров не публикуют одно событие одновременно. Kafka consumer at-least-once, обработчики идемпотентны.
 - Nginx в контейнере frontend; TLS-терминация в production выносится на внешний reverse proxy.
 - Notification Service опционален и не участвует в approval-пути.

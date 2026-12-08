@@ -67,7 +67,8 @@ func (h *Handler) Routes() http.Handler {
 
 			protected.Get("/dashboard", h.dashboard)
 			protected.Get("/analytics", h.analytics)
-			protected.Get("/users", h.listUsers)
+			protected.Get("/users", h.requireAdmin(h.listUsers))
+			protected.Get("/directory/users", h.directoryUsers)
 			protected.Get("/services", h.listServices)
 		})
 	})
@@ -234,12 +235,38 @@ func (h *Handler) syncRequest(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	resp, err := h.request.SyncAccessRequest(ctx, &accessv1.SyncAccessRequestRequest{
 		RequestId: chi.URLParam(r, "requestID"), Actor: claims.UserID,
+		Viewer: claims.UserID, Roles: claims.Roles,
 	})
 	if err != nil {
 		httpx.WriteError(w, r, mapGRPCError(err, "could not synchronize request"))
 		return
 	}
 	writeProto(w, http.StatusOK, resp)
+}
+
+// directoryUsers is the minimal, authenticated directory used by the request
+// form. Full user administration (emails, roles, Telegram ids) remains behind
+// requireAdmin via /users.
+func (h *Handler) directoryUsers(w http.ResponseWriter, r *http.Request) {
+	claims, _ := auth.ClaimsFromContext(r.Context())
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	resp, err := h.request.ListUsers(ctx, &accessv1.ListUsersRequest{
+		Viewer: claims.UserID, Roles: claims.Roles, Page: 1, PageSize: 200,
+	})
+	if err != nil {
+		httpx.WriteError(w, r, mapGRPCError(err, "could not load directory"))
+		return
+	}
+	users := make([]map[string]any, 0, len(resp.GetUsers()))
+	for _, user := range resp.GetUsers() {
+		users = append(users, map[string]any{
+			"name": user.GetName(), "full_name": user.GetFullName(),
+			"roles": user.GetRoles(), "telegram_linked": user.GetTelegramLinked(),
+			"enabled": user.GetEnabled(),
+		})
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"users": users, "total": len(users)})
 }
 
 func (h *Handler) syncAll(w http.ResponseWriter, r *http.Request) {

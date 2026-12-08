@@ -34,7 +34,7 @@ func (s *GRPCServer) ListAccessRequests(ctx context.Context, req *accessv1.ListA
 }
 
 func (s *GRPCServer) SyncAccessRequest(ctx context.Context, req *accessv1.SyncAccessRequestRequest) (*accessv1.SyncAccessRequestResponse, error) {
-	resp, err := s.svc.SyncOne(ctx, req.GetRequestId(), req.GetActor())
+	resp, err := s.svc.SyncOne(ctx, req.GetRequestId(), req.GetActor(), req.GetViewer(), req.GetRoles())
 	return resp, mapError(err)
 }
 

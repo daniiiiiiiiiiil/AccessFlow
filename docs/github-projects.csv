@@ -36,3 +36,8 @@ Title,Description,Priority,Acceptance Criteria,Status,Dependencies,Result
 "Clean frontend install","rm -rf node_modules dist; npm ci; npm run build","High","Сборка с нуля проходит","Testing","Frontend","—"
 "Post-refactor E2E","Проверить UI/API/ERPNext после пересборки","Critical","Заявки и решения работают","Testing","Docker","—"
 "Final audit and ZIP","FINAL_AUDIT.md и чистый архив","High","Аудит и архив без секретов","In Progress","All","—"
+"Separate PostgreSQL databases","Отдельная БД каждому DB-сервису","Critical","Разные DATABASE_URL и миграции","Done","Backend","3 DB"
+"Fix IDOR sync","Серверная проверка viewer/roles при sync","Critical","Чужой requestID → 403","Done","Request Service","AR-2026-00013"
+"Admin-only users","/users только admin, directory для формы","High","Requester 403, admin 200","Done","API Gateway","verified"
+"Outbox lease","SKIP LOCKED + fencing для publisher","Critical","Нет дублей/потери","Done","Request Service","0002"
+"Kafka failure no commit","Не коммитить offset при ошибке handler","Critical","Redelivery","Done","Kafka consumer","code"

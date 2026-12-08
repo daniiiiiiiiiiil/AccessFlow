@@ -159,12 +159,16 @@ func (c *Consumer) Run(ctx context.Context, handler Handler) error {
 		}
 		if handlerErr != nil {
 			if c.failed != nil && c.failureTopic != "" {
-				_, _ = c.failed.Publish(ctx, c.failureTopic, event.ID, "consumer.failed", "kafka-consumer", map[string]any{
+				if _, err := c.failed.Publish(ctx, c.failureTopic, event.ID, "consumer.failed", "kafka-consumer", map[string]any{
 					"topic":      c.topic,
 					"event_id":   event.ID,
 					"event_type": event.Type,
 					"error":      handlerErr.Error(),
-				})
+				}); err != nil {
+					return fmt.Errorf("publish failure event: %w", err)
+				}
+			} else {
+				return fmt.Errorf("handler failed for %s: %w", event.ID, handlerErr)
 			}
 			c.log.ErrorContext(ctx, "kafka event moved to failure path", "topic", c.topic, "event_id", event.ID, "error", handlerErr)
 		}

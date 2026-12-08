@@ -40,7 +40,6 @@ x-go-env: &go_env
   ERPNEXT_INTEGRATION_TOKEN: ${ERPNEXT_INTEGRATION_TOKEN}
   ERPNEXT_WEBHOOK_SECRET: ${ERPNEXT_WEBHOOK_SECRET}
   ERPNEXT_SITE_NAME: ${ERPNEXT_SITE_NAME:-frontend}
-  DATABASE_URL: ${DATABASE_URL}
   REDIS_URL: ${REDIS_URL}
   KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
   KAFKA_TOPIC_PREFIX: ${KAFKA_TOPIC_PREFIX:-accessflow}
@@ -459,6 +458,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-access_management}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./deployments/postgres:/docker-entrypoint-initdb.d:ro
     ports:
       - "127.0.0.1:55432:5432"
     healthcheck:
@@ -576,6 +576,7 @@ services:
       <<: *go_env
       APP_PORT: "8080"
       GRPC_PORT: "9091"
+      DATABASE_URL: ${REQUEST_DATABASE_URL}
       INTEGRATION_SERVICE_ADDR: integration-service:9092
     depends_on:
       kafka-init:
@@ -604,6 +605,7 @@ services:
       <<: *go_env
       APP_PORT: "8080"
       GRPC_PORT: "9092"
+      DATABASE_URL: ${INTEGRATION_DATABASE_URL}
     depends_on:
       kafka-init:
         condition: service_completed_successfully
@@ -630,10 +632,14 @@ services:
     environment:
       <<: *go_env
       APP_PORT: "8080"
+      DATABASE_URL: ${NOTIFICATION_DATABASE_URL}
+      INTEGRATION_SERVICE_ADDR: integration-service:9092
     depends_on:
       kafka-init:
         condition: service_completed_successfully
       postgres:
+        condition: service_healthy
+      integration-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz >/dev/null 2>&1 || exit 1"]

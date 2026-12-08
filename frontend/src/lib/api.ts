@@ -150,6 +150,10 @@ export const api = {
     return request<ListUsersResponse>(`/users${toQuery(params)}`);
   },
 
+  directoryUsers() {
+    return request<ListUsersResponse>("/directory/users");
+  },
+
   services() {
     return request<ListServicesResponse>("/services");
   },

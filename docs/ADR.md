@@ -91,7 +91,7 @@ DLQ как отдельный topic не вводится: для `request-servi
 
 **Контекст.** Activepieces 0.94 требует PostgreSQL + pgvector; ERPNext — MariaDB.
 
-**Решение.** ERPNext использует MariaDB 11.8 (официальный образ). Activepieces — отдельный `pgvector/pgvector:0.8.0-pg14`. Go-сервисы — `postgres:16-alpine` с БД `access_management`. Смешивать схемы нельзя: разные жизненные циклы и права.
+**Решение.** ERPNext использует MariaDB 11.8 (официальный образ). Activepieces — отдельный `pgvector/pgvector:0.8.0-pg14`. Go-сервисы — `postgres:16-alpine` с отдельными БД `accessflow_request`, `accessflow_integration`, `accessflow_notification`. Смешивать схемы нельзя: разные жизненные циклы и права.
 
 **Последствия.** Три СУБД-контура, зато никаких конфликтов версий. Бэкапы описаны отдельно.
 

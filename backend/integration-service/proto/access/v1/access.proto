@@ -116,6 +116,8 @@ message ListAccessRequestsResponse {
 message SyncAccessRequestRequest {
   string request_id = 1;
   string actor = 2;
+  string viewer = 3;
+  repeated string roles = 4;
 }
 
 message SyncAccessRequestResponse {

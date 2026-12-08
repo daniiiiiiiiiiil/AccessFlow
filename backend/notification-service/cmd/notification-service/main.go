@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/accessflow/access-management/backend/notification-service/config"
+	accessv1 "github.com/accessflow/access-management/backend/notification-service/gen/access/v1"
 	"github.com/accessflow/access-management/backend/notification-service/internal/core/db"
 	"github.com/accessflow/access-management/backend/notification-service/internal/core/kafka"
 	"github.com/accessflow/access-management/backend/notification-service/internal/core/store"
@@ -18,6 +19,8 @@ import (
 	"github.com/accessflow/access-management/backend/notification-service/internal/features/notification"
 	"github.com/accessflow/access-management/backend/notification-service/migrations"
 	"github.com/accessflow/access-management/backend/notification-service/pkg/logger"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -47,8 +50,15 @@ func main() {
 		log.Warn("TELEGRAM_BOT_TOKEN is empty; notification service runs in disabled mode")
 	}
 
+	integrationConn, err := grpc.NewClient(cfg.IntegrationServiceAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Error("could not configure integration service client", "error", err)
+		os.Exit(1)
+	}
+	defer integrationConn.Close()
+
 	topics := kafka.NewTopics(cfg.KafkaTopicPrefix)
-	svc := notification.New(cfg, st, client, topics, log)
+	svc := notification.New(cfg, st, client, accessv1.NewIntegrationServiceClient(integrationConn), topics, log)
 
 	if cfg.KafkaEnabled {
 		statusConsumer := kafka.NewConsumer(cfg.KafkaBrokers, topics.StatusChanged, "notification-service", cfg.KafkaClientID, log, nil, "")

@@ -84,3 +84,9 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 | T-61 | 13. Рефакторинг | FINAL_AUDIT и чистый ZIP | High | Аудит, ограничения, архив без секретов | Done | T-55 | `FINAL_AUDIT.md`, `AccessFlow-source.zip` |
 | T-62 | 13. Рефакторинг | Secret/architecture final scan | High | Нет .env, кросс-импортов, общих модулей | Done | T-55 | secret scan OK, cross-import scanner OK |
 | T-63 | 13. Рефакторинг | Обновить GitHub Projects CSV | Medium | Задачи refactor/encoding включены | Done | T-55 | docs/github-projects.csv |
+| T-64 | 14. Безопасность | Отдельная PostgreSQL БД каждому DB-сервису | Critical | request/integration/notification используют разные DATABASE_URL | Done | T-55 | 3 БД, миграции применены |
+| T-65 | 14. Безопасность | Закрыть IDOR в sync request | Critical | Чужой requestID → 403 | Done | T-64 | AR-2026-00013 → 403 |
+| T-66 | 14. Безопасность | `/users` только admin, отдельный directory | High | requester 403, admin 200, форма работает | Done | T-64 | проверено |
+| T-67 | 14. Безопасность | Outbox lease + SKIP LOCKED | Critical | Нет одновременной публикации, нет потери | Done | T-64 | `0002_outbox_leases.sql` |
+| T-68 | 14. Безопасность | Kafka consumer без commit при ошибке | Critical | Ошибка handler → redelivery, не потеря | Done | T-67 | consumer code |
+| T-69 | 14. Безопасность | Документация DB/IDOR/admin/outbox | High | README/SECURITY/DATABASE/FINAL_AUDIT обновлены | Done | T-64 | готово |

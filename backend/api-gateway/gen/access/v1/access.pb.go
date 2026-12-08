@@ -996,6 +996,8 @@ type SyncAccessRequestRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	Actor         string                 `protobuf:"bytes,2,opt,name=actor,proto3" json:"actor,omitempty"`
+	Viewer        string                 `protobuf:"bytes,3,opt,name=viewer,proto3" json:"viewer,omitempty"`
+	Roles         []string               `protobuf:"bytes,4,rep,name=roles,proto3" json:"roles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1042,6 +1044,20 @@ func (x *SyncAccessRequestRequest) GetActor() string {
 		return x.Actor
 	}
 	return ""
+}
+
+func (x *SyncAccessRequestRequest) GetViewer() string {
+	if x != nil {
+		return x.Viewer
+	}
+	return ""
+}
+
+func (x *SyncAccessRequestRequest) GetRoles() []string {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
 }
 
 type SyncAccessRequestResponse struct {
@@ -2821,11 +2837,13 @@ const file_access_v1_access_proto_rawDesc = "" +
 	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\x12\x1f\n" +
 	"\vtotal_pages\x18\x05 \x01(\x05R\n" +
-	"totalPages\"O\n" +
+	"totalPages\"}\n" +
 	"\x18SyncAccessRequestRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x14\n" +
-	"\x05actor\x18\x02 \x01(\tR\x05actor\"\x83\x01\n" +
+	"\x05actor\x18\x02 \x01(\tR\x05actor\x12\x16\n" +
+	"\x06viewer\x18\x03 \x01(\tR\x06viewer\x12\x14\n" +
+	"\x05roles\x18\x04 \x03(\tR\x05roles\"\x83\x01\n" +
 	"\x19SyncAccessRequestResponse\x122\n" +
 	"\arequest\x18\x01 \x01(\v2\x18.access.v1.AccessRequestR\arequest\x12\x18\n" +
 	"\acreated\x18\x02 \x01(\bR\acreated\x12\x18\n" +

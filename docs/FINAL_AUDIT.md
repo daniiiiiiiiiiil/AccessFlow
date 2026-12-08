@@ -103,7 +103,7 @@ backend/notification-service/
 
 **Проблема:** стандартный `/api/resource/User` под service-аккаунтом возвращал только integration-пользователя; email `admin@example.com` конфликтовал с built-in Administrator.
 
-**Исправление:** серверный `list_users_for_integration`, `frappe.get_all` + роли + Telegram-поля; built-in `Administrator`/`Guest` исключены. Синхронизация: 4 пользователя, форма создания заполняется.
+**Исправление:** серверный `list_users_for_integration`, `frappe.get_all` + роли + Telegram-поля; built-in `Administrator`/`Guest` исключены. Синхронизация: 3 бизнес-пользователя (без Administrator/Guest), форма создания заполняется.
 
 ### 3.6. Dashboard/analytics
 
@@ -134,6 +134,15 @@ backend/notification-service/
 **Проблема:** при пустом volume не было `piece_metadata` для webhook piece, а cloud sync перегружал инстанс.
 
 **Исправление:** `activepieces/sql/webhook-piece.sql` + one-shot `ap-bootstrap`, который ждёт схему и идемпотентно применяет seed; `AP_PIECES_SYNC_MODE=NONE`.
+
+## 3.11. Изоляция БД, IDOR, административные права, outbox
+
+- **Отдельные PostgreSQL БД:** `accessflow_request`, `accessflow_integration`, `accessflow_notification`; каждый DB-сервис имеет свой `DATABASE_URL` и свои миграции. `deployments/postgres/init-databases.sql` создаёт их на чистом volume.
+- **IDOR:** `SyncAccessRequestRequest` теперь содержит `viewer`/`roles`; Request Service после чтения ERPNext выполняет `domain.CanView` и возвращает `PermissionDenied` для чужой заявки.
+- **Административный список:** `GET /api/v1/users` закрыт `requireAdmin`; форма создания использует отдельный минимальный `GET /api/v1/directory/users`.
+- **Outbox:** добавлены lease-колонки `locked_until`/`locked_by`, `ClaimOutboxBatch` с `FOR UPDATE SKIP LOCKED`, fencing при `MarkOutboxPublished`; два экземпляра не публикуют одно событие одновременно.
+- **Kafka consumer:** при ошибке handler не коммитит offset; сообщение будет redelivered, а не потеряно. DLQ-публикация должна завершиться успешно до commit.
+- **Notification Service:** больше не читает чужую БД; заявка берётся из Kafka payload, Telegram ID заявителя — через gRPC `ListErpUsers` Integration Service.
 
 ## 4. Новые Go-модули и зависимости
 
@@ -199,7 +208,8 @@ cd ../notification-service && docker build -t accessflow/notification-service:lo
 | `go test` каждого сервиса | PASS | все пакеты ok/\[no test files] |
 | `go build` каждого сервиса | PASS | 4 модуля |
 | Docker build каждого сервиса | PASS (first pass) | отдельные контексты; повторная сборка после регенерации proto на Windows BuildKit зависла, исходники/local build OK |
-| Compose config | PASS | `docker compose config --quiet` |\n| `docker compose up -d` | PASS | exit code 0 после рефакторинга |
+| Compose config | PASS | `docker compose config --quiet` |
+| `docker compose up -d` | PASS | exit code 0 после рефакторинга и перехода на отдельные БД |
 | Flow static checks | PASS | `scripts/check-flows.mjs` |
 | Mojibake check | PASS | `scripts/check-mojibake.mjs` |
 | Flow 1 mock | PASS | AR-2026-00010, message_id 701, UTF-8/date |
@@ -208,7 +218,11 @@ cd ../notification-service && docker build -t accessflow/notification-service:lo
 | Повторный callback | PASS | AR-2026-00010 осталась Rejected |
 | Чужой Telegram user | PASS | 403/статус не меняется |
 | Idempotency create | PASS | `idempotent_replay=true`, AR-2026-00009; smoke test AR-2026-00012 |
-| Users API | PASS | 4 пользователя |\n| E2E smoke | PASS | login, dashboard, idempotent create, detail |
+| Users API | PASS | requester `/users`=403; admin=200; `/directory/users`=3 |
+| E2E smoke | PASS | login, dashboard, idempotent create, detail |
+| Separate PostgreSQL DBs | PASS | request/integration/notification DB; migrations applied |
+| IDOR sync guard | PASS | AR-2026-00013 sync by requester = 403 |
+| Outbox lease | PASS | `locked_until/locked_by`, 20 published, 0 stuck |
 | Dashboard/analytics | PASS | KPI/trend |
 | Frontend clean install/build | PASS | `rm -rf node_modules dist`, `npm ci`, `npm run build` |
 | UI headless | PASS | login + 5 страниц, 0 console errors |

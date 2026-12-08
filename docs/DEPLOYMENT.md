@@ -24,6 +24,7 @@ cp .env.example .env
 - `ERPNEXT_INTEGRATION_TOKEN`, `ERPNEXT_WEBHOOK_SECRET`;
 - `JWT_SECRET` (≥32 символа), `INTERNAL_API_TOKEN`;
 - `POSTGRES_PASSWORD`, `REDIS_PASSWORD`;
+- `REQUEST_DATABASE_URL`, `INTEGRATION_DATABASE_URL`, `NOTIFICATION_DATABASE_URL` — отдельные логические PostgreSQL-базы;
 - `ACTIVEPIECES_*` (JWT secret ≥32, encryption key 32 hex, passwords);
 - `TELEGRAM_*` (после создания бота);
 - `SEED_DEMO_DATA=true` для demo, `false` для production.
@@ -33,6 +34,17 @@ cp .env.example .env
 ```bash
 openssl rand -hex 32
 openssl rand -hex 16   # encryption key
+```
+
+### Существующий volume PostgreSQL
+
+На чистом volume `deployments/postgres/init-databases.sql` создаёт три БД автоматически. Если volume уже существовал до этого изменения, создайте их один раз:
+
+```bash
+docker compose exec postgres psql -U access -d postgres \
+  -c 'CREATE DATABASE accessflow_request OWNER access' \
+  -c 'CREATE DATABASE accessflow_integration OWNER access' \
+  -c 'CREATE DATABASE accessflow_notification OWNER access'
 ```
 
 ## 3. Запуск
@@ -223,7 +235,9 @@ node activepieces/scripts/setup-flows.mjs
 
 ```bash
 docker compose exec -T erpnext-db mariadb-dump -uroot -p"$ERPNEXT_DB_ROOT_PASSWORD" --all-databases > backup-erp.sql
-docker compose exec -T postgres pg_dump -U access access_management > backup-go.sql
+docker compose exec -T postgres pg_dump -U access accessflow_request > backup-request.sql
+docker compose exec -T postgres pg_dump -U access accessflow_integration > backup-integration.sql
+docker compose exec -T postgres pg_dump -U access accessflow_notification > backup-notification.sql
 docker compose exec -T ap-postgres pg_dump -U activepieces activepieces > backup-ap.sql
 ```
 
