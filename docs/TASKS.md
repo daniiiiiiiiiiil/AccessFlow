@@ -81,6 +81,6 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 | T-58 | 13. Рефакторинг | Независимые Dockerfile и Compose build contexts | Critical | `docker compose build` из каждой директории | Review | T-55 | первичная сборка 4 образов PASS; повторная BuildKit-сборка зависла на Windows |
 | T-59 | 13. Рефакторинг | Чистая установка Frontend | High | `npm ci` + `npm run build` с нуля | Done | T-34 | build PASS |
 | T-60 | 13. Рефакторинг | Повторный E2E после рефакторинга | Critical | UI/API/Flow работают на новых образах | Done | T-55 | smoke PASS, Flow 2 PASS |
-| T-61 | 13. Рефакторинг | FINAL_AUDIT и чистый ZIP | High | Аудит, ограничения, архив без секретов | In Progress | T-55 | — |
+| T-61 | 13. Рефакторинг | FINAL_AUDIT и чистый ZIP | High | Аудит, ограничения, архив без секретов | Done | T-55 | `FINAL_AUDIT.md`, `AccessFlow-source.zip` |
 | T-62 | 13. Рефакторинг | Secret/architecture final scan | High | Нет .env, кросс-импортов, общих модулей | Done | T-55 | secret scan OK, cross-import scanner OK |
 | T-63 | 13. Рефакторинг | Обновить GitHub Projects CSV | Medium | Задачи refactor/encoding включены | Done | T-55 | docs/github-projects.csv |
