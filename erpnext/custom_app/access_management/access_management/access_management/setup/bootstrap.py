@@ -63,6 +63,81 @@ def _log(message: str) -> None:
     print(f"[accessflow-bootstrap] {message}")
 
 
+def _ensure_erpnext_setup() -> None:
+    """Complete the first-run ERPNext wizard without relying on its browser UI.
+
+    Newer Frappe/ERPNext setup wizards can be rendered without a country field;
+    calling setup_complete with a missing country then crashes in
+    install_fixtures (``NoneType.replace``). AccessFlow owns the initial setup,
+    so it supplies country/currency/company explicitly.
+    """
+    if frappe.db.count("Company") > 0:
+        if not frappe.db.get_single_value("System Settings", "setup_complete"):
+            frappe.db.set_single_value("System Settings", "setup_complete", 1)
+            frappe.db.commit()
+            _log("ERPNext company exists; setup_complete set to 1")
+        return
+
+    from erpnext.setup.setup_wizard.operations import install_fixtures as fixtures
+
+    country = _env("ERP_SETUP_COUNTRY", "Russian Federation")
+    if not frappe.db.exists("Country", country):
+        country = "Russian Federation"
+    currency = _env("ERP_SETUP_CURRENCY", "RUB")
+    timezone = _env("ERP_SETUP_TIMEZONE", "Europe/Moscow")
+    language = _env("ERP_SETUP_LANGUAGE", "ru")
+    company_name = _env("ERP_SETUP_COMPANY_NAME", "AccessFlow Technologies")
+    company_abbr = _env("ERP_SETUP_COMPANY_ABBR", "AFT")
+    domain = _env("ERP_SETUP_DOMAIN", "Services")
+    chart = _env("ERP_SETUP_CHART_OF_ACCOUNTS", "Standard")
+    today = now_datetime().date()
+    fy_start = _env("ERP_SETUP_FY_START", f"{today.year}-01-01")
+    fy_end = _env("ERP_SETUP_FY_END", f"{today.year + 1}-12-31")
+
+    _log(
+        f"ERPNext setup: country={country}, currency={currency}, "
+        f"company={company_name} ({company_abbr})"
+    )
+    try:
+        fixtures.install(country)
+        frappe.db.commit()
+        args = frappe._dict(
+            company_name=company_name,
+            company_abbr=company_abbr,
+            fy_start_date=fy_start,
+            fy_end_date=fy_end,
+            country=country,
+            currency=currency,
+            timezone=timezone,
+            language=language,
+            chart_of_accounts=chart,
+            domain=domain,
+            setup_demo=0,
+        )
+        fixtures.install_company(args)
+        frappe.db.commit()
+        fixtures.install_defaults(args)
+        frappe.db.commit()
+        settings = frappe.get_single("System Settings")
+        settings.update(
+            {
+                "country": country,
+                "currency": currency,
+                "time_zone": timezone,
+                "language": language,
+                "setup_complete": 1,
+            }
+        )
+        settings.save(ignore_permissions=True)
+        frappe.db.set_default("desktop:home_page", "workspace")
+        frappe.db.commit()
+        frappe.clear_cache()
+        _log("ERPNext setup completed")
+    except Exception:
+        frappe.db.rollback()
+        raise
+
+
 def _ensure_roles() -> None:
     roles = [
         ("Access Requester", 1),
@@ -416,6 +491,7 @@ def _write_site_config() -> None:
 
 def run() -> dict:
     _write_site_config()
+    _ensure_erpnext_setup()
     _ensure_roles()
     _ensure_custom_fields()
 

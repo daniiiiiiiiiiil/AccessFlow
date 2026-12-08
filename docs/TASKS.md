@@ -97,3 +97,4 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 | T-74 | 15. Пользователи | E2E создание/логин нового пользователя | Critical | API + UI + login | Done | T-72,T-73 | — |
 | T-75 | 16. Telegram | Deno Code action через ap-proxy | Critical | sendMessage из Flow, сообщение в Telegram | Done | T-18 | AR-2026-00027, message_id 12 |
 | T-76 | 16. Telegram | Callback-кнопки без публичного webhook | Critical | нажатие применяет решение | Done | T-75 | AR-2026-00028 Approved |
+| T-77 | 17. Install | Первый setup ERPNext без country=None | Critical | setup_complete=1, company создана | Done | T-70 | Russian Federation, RUB |

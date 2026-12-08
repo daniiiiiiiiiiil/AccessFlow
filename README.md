@@ -250,6 +250,20 @@ GITHUB_REPOSITORY_URL=
 GITHUB_PROJECTS_URL=
 ```
 
+## Первый запуск ERPNext
+
+Bootstrap сам завершает первичную настройку ERPNext: фикстуры, компания, фискальный год, счета и defaults. Страна/валюта/компания задаются в `.env`:
+
+```env
+ERP_SETUP_COUNTRY=Russian Federation
+ERP_SETUP_CURRENCY=RUB
+ERP_SETUP_TIMEZONE=Europe/Moscow
+ERP_SETUP_COMPANY_NAME=AccessFlow Technologies
+ERP_SETUP_COMPANY_ABBR=AFT
+```
+
+Это обходит ошибку setup-wizard `country=None` и убирает необходимость вручную искать поле страны. Если компания уже существует, шаг пропускается.
+
 ## Telegram-кнопки без публичного HTTPS
 
 В локальной среде Telegram не может вызвать `http://localhost`, поэтому кнопки поддерживаются сервисом `telegram-poller`. Он делает `deleteWebhook` + `getUpdates`, забирает `callback_query` через `ap-proxy` и отправляет update во Flow 2 внутри Docker-сети. Публичный туннель не требуется.

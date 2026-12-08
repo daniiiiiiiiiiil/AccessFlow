@@ -167,6 +167,16 @@ backend/notification-service/
 
 Проверка: ранее нажатая кнопка `ar:AR-2026-00028:A` доставлена poller-ом; Flow 2 `SUCCEEDED`; `AR-2026-00028` стала `Approved`, `decision_source=Telegram`, `decision_by=napalkov-danil@list.ru`.
 
+## 3.15. Первый setup ERPNext без падения `country=None`
+
+**Симптом:** `setup-wizard/0` → `AttributeError: 'NoneType' object has no attribute 'replace'` в `install_fixtures.py`; в запросе нет `country`, на экране нет поля страны.
+
+**Причина:** незавершённый первый setup ERPNext; `stage_fixtures` ожидает `country`, а frontend setup-wizard не передал его. Валидное имя страны в Frappe — `Russian Federation`, не `Russia`.
+
+**Исправление:** `access_management.setup.bootstrap.run` теперь перед ролями вызывает `_ensure_erpnext_setup()`: создаёт фикстуры, компанию, fiscal year, accounts, defaults, выставляет `System Settings.setup_complete=1`. Параметры задаются через `ERP_SETUP_*` (country/currency/timezone/company/abbr/domain). Существующая компания означает, что шаг пропускается.
+
+**Проверка:** вручную завершён setup для `AccessFlow Technologies` / `AFT`, `Russian Federation`, `RUB`, `Europe/Moscow`; `System Settings.setup_complete=1`, компания создана, AccessFlow admin login работает, `/app` больше не ведёт на setup-wizard.
+
 ## 4. Новые Go-модули и зависимости
 
 | Сервис | Модуль | Ключевые зависимости | БД/миграции |
