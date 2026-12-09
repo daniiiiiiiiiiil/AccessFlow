@@ -312,6 +312,239 @@ def _upsert_webhook(
     _log(f"Webhook {name} -> {url} ({event})")
 
 
+ACCESSFLOW_PROJECT = {
+    "name": "AccessFlow",
+    "description": (
+        "Единый контур согласования доступов: ERPNext как источник истины, "
+        "Go-сервисы Request/Integration, Activepieces и Telegram-кнопки."
+    ),
+    "start": "2026-11-01",
+    "end": "2026-12-08",
+}
+
+ACCESSFLOW_TASKS = [
+    {
+        "subject": "Разработка Request Service",
+        "description": "Реализовать создание заявок, state machine, идемпотентность и проекцию пользователей.",
+        "start": "2026-11-01",
+        "end": "2026-11-07",
+        "priority": "High",
+        "responsible": "admin",
+    },
+    {
+        "subject": "Разработка Integration Service",
+        "description": "Реализовать gRPC/ERPNext-клиент, синхронизацию заявок и outbox-публикацию.",
+        "start": "2026-11-03",
+        "end": "2026-11-12",
+        "priority": "High",
+        "responsible": "admin",
+    },
+    {
+        "subject": "Настройка ERPNext",
+        "description": "Настроить DocType Access Request, роли, права, webhooks и первичный setup.",
+        "start": "2026-11-01",
+        "end": "2026-11-05",
+        "priority": "High",
+        "responsible": "admin",
+    },
+    {
+        "subject": "Интеграция Telegram",
+        "description": "Настроить бота, inline-кнопки, callback Flow 2 и прокси через Activepieces.",
+        "start": "2026-11-10",
+        "end": "2026-11-18",
+        "priority": "High",
+        "responsible": "approver",
+    },
+    {
+        "subject": "Настройка Activepieces",
+        "description": "Развернуть Activepieces, импортировать Flow 1/2 и настроить webhooks.",
+        "start": "2026-11-12",
+        "end": "2026-11-22",
+        "priority": "High",
+        "responsible": "admin",
+    },
+    {
+        "subject": "Тестирование согласований",
+        "description": "Проверить создание заявки, Telegram-согласование, отклонение и защиту от повторных решений.",
+        "start": "2026-11-20",
+        "end": "2026-12-02",
+        "priority": "High",
+        "responsible": "approver",
+    },
+    {
+        "subject": "Развёртывание проекта",
+        "description": "Поднять Docker Compose, выполнить bootstrap, проверить health/API/UI и подготовить архив.",
+        "start": "2026-12-03",
+        "end": "2026-12-08",
+        "priority": "Medium",
+        "responsible": "admin",
+    },
+]
+
+
+def _ensure_demo_project(
+    admin_email: str,
+    approver_email: str,
+    requester_email: str,
+) -> None:
+    """Create the ERPNext demo Project and its seven linked Tasks.
+
+    Existing Project/Task records are never overwritten wholesale. Missing
+    fields are filled only on first creation; assignments are real ToDo rows
+    linked to existing ERPNext users.
+    """
+    if frappe.db.count("Company") == 0:
+        _log("Project seed skipped: no Company")
+        return
+
+    company = frappe.db.get_value("Company", {}, "name")
+    project_name = frappe.db.get_value(
+        "Project", {"project_name": ACCESSFLOW_PROJECT["name"]}, "name"
+    )
+    if not project_name:
+        project = frappe.get_doc(
+            {
+                "doctype": "Project",
+                "project_name": ACCESSFLOW_PROJECT["name"],
+                "status": "Completed",
+                "company": company,
+                "expected_start_date": ACCESSFLOW_PROJECT["start"],
+                "expected_end_date": ACCESSFLOW_PROJECT["end"],
+                "percent_complete": 100,
+                "notes": ACCESSFLOW_PROJECT["description"],
+                "project_type": "Internal",
+            }
+        )
+        project.insert(ignore_permissions=True)
+        project_name = project.name
+        _log(f"Project {project_name} created")
+    else:
+        project = frappe.get_doc("Project", project_name)
+        # Only fill fields that are empty; do not overwrite user edits.
+        changed = False
+        for field, value in (
+            ("company", company),
+            ("expected_start_date", ACCESSFLOW_PROJECT["start"]),
+            ("expected_end_date", ACCESSFLOW_PROJECT["end"]),
+            ("notes", ACCESSFLOW_PROJECT["description"]),
+        ):
+            if not project.get(field):
+                project.set(field, value)
+                changed = True
+        if changed:
+            project.save(ignore_permissions=True)
+        _log(f"Project {project_name} already exists")
+
+    user_map = {
+        "admin": admin_email,
+        "approver": approver_email if frappe.db.exists("User", approver_email) else admin_email,
+        "requester": requester_email if frappe.db.exists("User", requester_email) else admin_email,
+    }
+    completed_on = ACCESSFLOW_PROJECT["end"]
+
+    for spec in ACCESSFLOW_TASKS:
+        responsible = user_map.get(spec["responsible"], admin_email)
+        if not frappe.db.exists("User", responsible):
+            responsible = admin_email
+
+        task_name = frappe.db.get_value(
+            "Task",
+            {"project": project_name, "subject": spec["subject"]},
+            "name",
+        )
+        if not task_name:
+            task = frappe.get_doc(
+                {
+                    "doctype": "Task",
+                    "subject": spec["subject"],
+                    "project": project_name,
+                    "company": company,
+                    "status": "Completed",
+                    "priority": spec["priority"],
+                    "description": spec["description"],
+                    "exp_start_date": spec["start"],
+                    "exp_end_date": spec["end"],
+                    "completed_on": completed_on,
+                    "completed_by": responsible,
+                    "progress": 100,
+                }
+            )
+            task.insert(ignore_permissions=True)
+            task_name = task.name
+            _log(f"Task {task_name} created: {spec['subject']}")
+        else:
+            task = frappe.get_doc("Task", task_name)
+            if not task.project:
+                task.project = project_name
+                task.save(ignore_permissions=True)
+            _log(f"Task {task_name} already exists: {spec['subject']}")
+
+        todo_exists = frappe.db.exists(
+            "ToDo",
+            {
+                "reference_type": "Task",
+                "reference_name": task_name,
+                "allocated_to": responsible,
+            },
+        )
+        if not todo_exists:
+            frappe.get_doc(
+                {
+                    "doctype": "ToDo",
+                    "description": f"Ответственный за задачу: {spec['subject']}",
+                    "allocated_to": responsible,
+                    "reference_type": "Task",
+                    "reference_name": task_name,
+                    "status": "Closed",
+                    "date": completed_on,
+                }
+            ).insert(ignore_permissions=True)
+
+
+def _ensure_access_overview_report() -> None:
+    """Aggregate report required for the ERPNext demo/acceptance."""
+    name = "Access Request Overview"
+    query = """
+SELECT
+  SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS `Pending`,
+  SUM(CASE WHEN status = 'Approved' THEN 1 ELSE 0 END) AS `Approved`,
+  SUM(CASE WHEN status = 'Rejected' THEN 1 ELSE 0 END) AS `Rejected`,
+  COUNT(*) AS `Total`,
+  ROUND(
+    AVG(
+      CASE
+        WHEN status = 'Approved'
+          AND approved_at IS NOT NULL
+          AND approved_at >= creation
+        THEN TIMESTAMPDIFF(MINUTE, creation, approved_at)
+      END
+    ) / 60,
+    2
+  ) AS `Avg Approval (hours)`
+FROM `tabAccess Request`
+""".strip()
+    if frappe.db.exists("Report", name):
+        report = frappe.get_doc("Report", name)
+        if report.query != query:
+            report.query = query
+            report.save(ignore_permissions=True)
+            _log(f"Report {name} query updated")
+        return
+    frappe.get_doc(
+        {
+            "doctype": "Report",
+            "report_name": name,
+            "ref_doctype": "Access Request",
+            "report_type": "Query Report",
+            "is_standard": "No",
+            "module": "Access Management",
+            "query": query,
+            "roles": [{"role": "Access Admin"}, {"role": "System Manager"}],
+        }
+    ).insert(ignore_permissions=True)
+    _log(f"Report {name} created")
+
+
 def _ensure_report() -> None:
     """Create a simple Desk-visible query report.
 
@@ -551,7 +784,10 @@ def run() -> dict:
 
     _ensure_services()
     _ensure_report()
+    _ensure_access_overview_report()
     _ensure_webhooks()
+    if seed_demo:
+        _ensure_demo_project(admin_email, approver_email, requester_email)
     _seed_demo_requests(
         requester_email,
         approver_email,

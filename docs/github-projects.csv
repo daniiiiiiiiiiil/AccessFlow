@@ -52,3 +52,4 @@ Title,Description,Priority,Acceptance Criteria,Status,Dependencies,Result
 "Telegram Deno proxy","Explicit Deno proxy client for sendMessage","Critical","Real message id and SUCCEEDED flow","Done","Flow 1","AR-2026-00026"
 "Telegram callback poller","Long polling callback_query to Flow 2 without public HTTPS","Critical","Button updates request in ERPNext","Done","telegram-poller","AR-2026-00028"
 "ERPNext first setup","Auto-install fixtures/company/defaults without setup wizard","Critical","Setup complete, app and admin login work","Done","Bootstrap","Russian Federation"
+"Demo ERPNext data","Project AccessFlow, 7 tasks, aggregate access report","High","Records visible in ERPNext, repeat-safe","Done","Bootstrap","PROJ-0001"
