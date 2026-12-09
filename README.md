@@ -237,7 +237,6 @@ node scripts/check-flows.mjs
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Ubuntu 22.04 / Docker.
 - [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) — итоговый отчёт.
 - [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md) — аудит, исправления и остаточные ограничения.
-- [docs/INTERVIEW_PREPARATION.md](docs/INTERVIEW_PREPARATION.md) — подготовка к собеседованию.
 - [docs/TASKS.md](docs/TASKS.md) — задачи и статусы.
 - [docs/ADR.md](docs/ADR.md) — архитектурные решения.
 
