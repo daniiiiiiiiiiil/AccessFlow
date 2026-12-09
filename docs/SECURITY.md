@@ -156,5 +156,4 @@
 - Нет WAF и полноценного audit log всех HTTP-запросов; есть прикладной аудит.
 - JWT в sessionStorage уязвим к XSS; CSP настроен на Nginx, но для production лучше httpOnly cookie + CSRF.
 - `AP_EXECUTION_MODE=UNSANDBOXED` у Activepieces: код Flow доверенный; для production нужен sandbox/ограничение сети.
-- Реальный Telegram E2E не проверен без токена/HTTPS; проверены secret/token/approver/TTL проверки на synthetic update.
 - Пароли demo-пользователей задаются через `.env`; production должен использовать SSO/ERPNext password policy.
