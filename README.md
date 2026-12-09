@@ -264,6 +264,17 @@ ERP_SETUP_COMPANY_ABBR=AFT
 
 Это обходит ошибку setup-wizard `country=None` и убирает необходимость вручную искать поле страны. Если компания уже существует, шаг пропускается.
 
+## Hosted-стенд и приёмка
+
+- AccessFlow: `http://81.177.217.208/`
+- ERPNext: `http://81.177.217.208:8080/app/home`
+- Activepieces: `http://81.177.217.208:18081/`
+- Telegram: `https://t.me/ERPTestovoe_bot`
+- GitHub: `https://github.com/daniiiiiiiiiiil/AccessFlow`
+
+Полный пошаговый чек-лист: [docs/HOSTED_ACCEPTANCE_CHECKLIST.md](docs/HOSTED_ACCEPTANCE_CHECKLIST.md).
+Карта всей документации: [docs/README.md](docs/README.md).
+
 ## Демо-данные модулей ERPNext
 
 Bootstrap создаёт связанные демо-записи: поставщика/клиента, закупку, КП, заказ, склад, Stock Entry, счета, актив, BOM/Work Order, Quality Procedure, Issue, Lead/Opportunity и Web Page. Все данные create-only: повторный запуск не создаёт дубликаты и не перезаписывает изменения.

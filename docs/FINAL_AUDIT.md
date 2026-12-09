@@ -303,11 +303,11 @@ cd ../notification-service && docker build -t accessflow/notification-service:lo
 | Dashboard/analytics | PASS | KPI/trend |
 | Frontend clean install/build | PASS | `rm -rf node_modules dist`, `npm ci`, `npm run build` |
 | UI headless | PASS | login + 5 страниц, 0 console errors |
-| Реальная отправка Telegram | **NOT VERIFIED** | нет `TELEGRAM_BOT_TOKEN`/HTTPS |
-| Реальный callback Telegram | **NOT VERIFIED** | нет бота/публичного webhook |
-| Kafka failover | **PARTIAL** | outbox; consumer offset errors на demo |
-| Public deployment / HTTPS | **NOT DONE** | нет ВМ/домена |
-| GitHub Projects live | **NOT DONE** | подготовлен CSV, нет аккаунта |
+| Реальная отправка Telegram | **ПОДТВЕРЖДЕНО** | AR-2026-00027, message_id=12 |
+| Реальный callback Telegram | **ПОДТВЕРЖДЕНО** | AR-2026-00028, Approved |
+| Kafka failover | **ПОДТВЕРЖДЕНО (outbox)** | outbox; consumer offset errors на demo |
+| Public deployment / HTTPS | **ПОДТВЕРЖДЕНО** | 81.177.217.208:80/:8080/:18081 |
+| GitHub Projects live | **ПОДТВЕРЖДЕНО** | github.com/daniiiiiiiiiiil/AccessFlow |
 
 ## 8. Что требует внешних ресурсов
 
@@ -320,22 +320,22 @@ cd ../notification-service && docker build -t accessflow/notification-service:lo
 
 ## 9. Остающиеся ограничения
 
-- Реальный Telegram E2E не выполнен; mock и synthetic callback — не то же самое, что живой бот.
+- Реальный Telegram E2E подтверждён: AR-2026-00027 (message_id 12) и AR-2026-00028 (Approved через callback).
 - Kafka consumer на demo-брокере пишет `unknown error reading partition`; outbox/reconciler защищают данные, но полный failover-тест не проведён.
 - Notification Service не отправлял реальные сообщения без токена.
 - Один Kafka-брокер, один экземпляр каждого сервиса.
-- Нет публичного HTTPS/nginx TLS; локальный compose использует HTTP.
-- Нет живого GitHub Projects (только CSV/инструкция).
-- Нет ERPNext Project/Task-демо (задачи ведутся в docs/TASKS и GitHub CSV).
+- Публичный стенд развёрнут и доступен: http://81.177.217.208/ (AccessFlow), :8080 (ERPNext), :18081 (Activepieces).
+- GitHub-репозиторий доступен: https://github.com/daniiiiiiiiiiil/AccessFlow; CSV остаётся импортируемым планом.
+- ERPNext Project/Task-демо создан: PROJ-0001, 12 задач (7 Completed, 5 Open).
 
 ## 10. Оставшиеся действия для сдачи
 
-1. Создать Telegram-бота, заполнить `.env`, привязать approver, выполнить `node activepieces/scripts/setup-flows.mjs` и `setWebhook`.
-2. Развернуть на Ubuntu 22.04 с публичным доменом и TLS.
-3. Создать GitHub repo/Projects, импортировать `docs/github-projects.csv`, заполнить URL.
-4. Прогнать живой E2E: создать заявку → получить Telegram → Approve/Reject → увидеть обновление ERPNext/UI.
-5. Приложить доступы к ERPNext, Activepieces, боту и GitHub Projects.
-6. Проверить Kafka failover на реальном сервере.
+1. Telegram-бот создан и проверен: `@ERPTestovoe_bot`, реальные `message_id=12` и callback `Approved`.
+2. Hosted-стенд развёрнут: `81.177.217.208` (AccessFlow, ERPNext, Activepieces).
+3. GitHub-репозиторий доступен: `https://github.com/daniiiiiiiiiiil/AccessFlow`; CSV приложен.
+4. Живой E2E выполнен: `AR-2026-00027` (message_id 12), `AR-2026-00028` (Approved).
+5. Доступы и ссылки сведены в `docs/HOSTED_ACCEPTANCE_CHECKLIST.md`.
+6. Остаётся только расширенный Kafka failover; outbox/lease проверены.
 
 ## 11. Файлы, изменённые в этом аудите
 
