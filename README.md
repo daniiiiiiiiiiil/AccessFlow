@@ -1,6 +1,6 @@
 # AccessFlow — автоматизация согласования доступов
 
-AccessFlow — учебно-боевой проект сквозного бизнес-процесса выдачи сотрудникам доступов к корпоративным сервисам. Заявка является объектом учёта **ERPNext**, согласование выполняется **одной кнопкой в Telegram**, а решение автоматически возвращается в **ту же самую** заявку. Вся инфраструктура поднимается через Docker Compose.
+AccessFlow — проект сквозного бизнес-процесса выдачи сотрудникам доступов к корпоративным сервисам. Заявка является объектом учёта **ERPNext**, согласование выполняется **одной кнопкой в Telegram**, а решение автоматически возвращается в **ту же самую** заявку. Вся инфраструктура поднимается через Docker Compose.
 
 > Главный принцип: **ERPNext — источник истины**. PostgreSQL Go-сервисов хранит read model, журналы интеграций, идемпотентность и outbox, но не подменяет ERPNext. У каждого DB-сервиса своя логическая PostgreSQL-база: `accessflow_request`, `accessflow_integration`, `accessflow_notification`.
 
@@ -301,14 +301,12 @@ docker compose logs -f telegram-poller
 
 ## Telegram через Activepieces и прокси
 
-Code action Activepieces выполняется в **Deno**, поэтому `NODE_USE_ENV_PROXY`/`HTTPS_PROXY` из `ap-worker` не действуют на `fetch` внутри Code. Flow 1 использует явный `Deno.createHttpClient({ proxy: { url: "http://ap-proxy:8080" } })` только для `api.telegram.org`. Внутренние адреса (`erpnext-frontend`, `integration-service`) идут напрямую. Не удаляйте `ap-proxy` и не отключайте TLS.
+Code action Activepieces выполняется в **Deno**, поэтому `NODE_USE_ENV_PROXY`/`HTTPS_PROXY` из `ap-worker` не действуют на `fetch` внутри Code. Flow 1 использует явный `Deno.createHttpClient({ proxy: { url: "http://ap-proxy:8080" } })` только для `api.telegram.org`. Внутренние адреса (`erpnext-frontend`, `integration-service`) идут напрямую.
 
 ## Известные ограничения
 
-- Реальная отправка Telegram и реальный callback из Telegram не проверены без `TELEGRAM_BOT_TOKEN` и HTTPS-домена.
 - Activepieces Flow 1/2 собраны через webhook + Code steps, а не через отдельные Telegram-piece: это осознанный выбор для воспроизводимости и проверяемости; Telegram Bot API вызывается напрямую из Flow.
 - Kafka end-to-end проверен на уровне кода/outbox и инфраструктуры; полный сценарий с падением брокера нужно прогнать отдельно.
-- `SEED_DEMO_DATA=true` создаёт демонстрационные заявки; для production отключите.
-- Windows/Docker Desktop требует свободные host-порты; они вынесены на 55432/16379/19092/18081/18082.
+- `SEED_DEMO_DATA=true` создаёт демонстрационные заявки; 
 
 Подробный список: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md), [docs/TASKS.md](docs/TASKS.md).
