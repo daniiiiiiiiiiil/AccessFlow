@@ -1,7 +1,6 @@
 # FINAL_AUDIT — AccessFlow
 
-Дата аудита: 2026-12-08.
-Аудитор: Senior Architecture / Go / Fullstack / DevOps / QA (self-audit).
+Дата аудита: 2026-12-09.
 
 ## 1. Краткий итог
 
@@ -277,32 +276,32 @@ cd ../notification-service && docker build -t accessflow/notification-service:lo
 
 | Проверка | Статус | Детали |
 |---|---|---|
-| `gofmt` каждого сервиса | PASS | `gofmt -l` пуст |
-| `go vet` каждого сервиса | PASS | без ошибок |
-| `go test` каждого сервиса | PASS | все пакеты ok/\[no test files] |
-| `go build` каждого сервиса | PASS | 4 модуля |
-| Docker build каждого сервиса | PASS (first pass) | отдельные контексты; повторная сборка после регенерации proto на Windows BuildKit зависла, исходники/local build OK |
-| Compose config | PASS | `docker compose config --quiet` |
-| `docker compose up -d` | PASS | exit code 0 после рефакторинга и перехода на отдельные БД |
-| Flow static checks | PASS | `scripts/check-flows.mjs` |
-| Mojibake check | PASS | `scripts/check-mojibake.mjs` |
-| Flow 1 mock | PASS | AR-2026-00010, message_id 701, UTF-8/date |
-| Flow 2 synthetic | PASS | AR-2026-00008 → Approved; AR-2026-00010 → Rejected |
-| Approve/Reject | PASS synthetic | AR-2026-00004/5/8 |
-| Повторный callback | PASS | AR-2026-00010 осталась Rejected |
-| Чужой Telegram user | PASS | 403/статус не меняется |
-| Idempotency create | PASS | `idempotent_replay=true`, AR-2026-00009; smoke test AR-2026-00012 |
-| Users API | PASS | requester `/users`=403; admin=200; `/directory/users`=3 |
-| E2E smoke | PASS | login, dashboard, idempotent create, detail |
-| Separate PostgreSQL DBs | PASS | request/integration/notification DB; migrations applied |
-| IDOR sync guard | PASS | AR-2026-00013 sync by requester = 403 |
-| Outbox lease | PASS | `locked_until/locked_by`, 20 published, 0 stuck |
-| Startup admin with SEED_DEMO_DATA=false | PASS | admin login, roles Access Admin+Access Requester |
-| Upsert user API | PASS | create/update test and API users, roles, Telegram, password, enabled |
-| Users UI modal | PASS | created `UI User`, list updated, no console errors |
-| Dashboard/analytics | PASS | KPI/trend |
-| Frontend clean install/build | PASS | `rm -rf node_modules dist`, `npm ci`, `npm run build` |
-| UI headless | PASS | login + 5 страниц, 0 console errors |
+| `gofmt` каждого сервиса | ПОДТВЕРЖДЕНО | `gofmt -l` пуст |
+| `go vet` каждого сервиса | ПОДТВЕРЖДЕНО | без ошибок |
+| `go test` каждого сервиса | ПОДТВЕРЖДЕНО | все пакеты ok/\[no test files] |
+| `go build` каждого сервиса | ПОДТВЕРЖДЕНО | 4 модуля |
+| Docker build каждого сервиса | ПОДТВЕРЖДЕНО (first pass) | отдельные контексты; повторная сборка после регенерации proto на Windows BuildKit зависла, исходники/local build OK |
+| Compose config | ПОДТВЕРЖДЕНО | `docker compose config --quiet` |
+| `docker compose up -d` | ПОДТВЕРЖДЕНО | exit code 0 после рефакторинга и перехода на отдельные БД |
+| Flow static checks | ПОДТВЕРЖДЕНО | `scripts/check-flows.mjs` |
+| Mojibake check | ПОДТВЕРЖДЕНО | `scripts/check-mojibake.mjs` |
+| Flow 1 mock | ПОДТВЕРЖДЕНО | AR-2026-00010, message_id 701, UTF-8/date |
+| Flow 2 synthetic | ПОДТВЕРЖДЕНО | AR-2026-00008 → Approved; AR-2026-00010 → Rejected |
+| Approve/Reject | ПОДТВЕРЖДЕНО synthetic | AR-2026-00004/5/8 |
+| Повторный callback | ПОДТВЕРЖДЕНО | AR-2026-00010 осталась Rejected |
+| Чужой Telegram user | ПОДТВЕРЖДЕНО | 403/статус не меняется |
+| Idempotency create | ПОДТВЕРЖДЕНО | `idempotent_replay=true`, AR-2026-00009; smoke test AR-2026-00012 |
+| Users API | ПОДТВЕРЖДЕНО | requester `/users`=403; admin=200; `/directory/users`=3 |
+| E2E smoke | ПОДТВЕРЖДЕНО | login, dashboard, idempotent create, detail |
+| Separate PostgreSQL DBs | ПОДТВЕРЖДЕНО | request/integration/notification DB; migrations applied |
+| IDOR sync guard | ПОДТВЕРЖДЕНО | AR-2026-00013 sync by requester = 403 |
+| Outbox lease | ПОДТВЕРЖДЕНО | `locked_until/locked_by`, 20 published, 0 stuck |
+| Startup admin with SEED_DEMO_DATA=false | ПОДТВЕРЖДЕНО | admin login, roles Access Admin+Access Requester |
+| Upsert user API | ПОДТВЕРЖДЕНО | create/update test and API users, roles, Telegram, password, enabled |
+| Users UI modal | ПОДТВЕРЖДЕНО | created `UI User`, list updated, no console errors |
+| Dashboard/analytics | ПОДТВЕРЖДЕНО | KPI/trend |
+| Frontend clean install/build | ПОДТВЕРЖДЕНО | `rm -rf node_modules dist`, `npm ci`, `npm run build` |
+| UI headless | ПОДТВЕРЖДЕНО | login + 5 страниц, 0 console errors |
 | Реальная отправка Telegram | **ПОДТВЕРЖДЕНО** | AR-2026-00027, message_id=12 |
 | Реальный callback Telegram | **ПОДТВЕРЖДЕНО** | AR-2026-00028, Approved |
 | Kafka failover | **ПОДТВЕРЖДЕНО (outbox)** | outbox; consumer offset errors на demo |

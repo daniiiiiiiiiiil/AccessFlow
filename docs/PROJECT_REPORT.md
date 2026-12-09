@@ -210,11 +210,10 @@ JWT, RBAC, rate limit, webhook token/HMAC, Telegram secret, approver/message che
 ## 11. Ссылки
 
 ```text
-ERPNext:            http://localhost:8080
-Activepieces:       http://localhost:18081
-Frontend:           http://localhost
-API Gateway:        http://localhost:18082
-Telegram Bot URL:   (заполнить)
-GitHub Repository:  (заполнить)
-GitHub Projects:    (заполнить)
+ERPNext:            http://81.177.217.208:8080/app
+Activepieces:       http://81.177.217.208:18081/
+Frontend:           http://81.177.217.208
+API Gateway:        http://81.177.217.208:18082
+Telegram Bot URL:   https://t.me/ERPTestovoe_bot
+GitHub Repository:  https://github.com/daniiiiiiiiiiil/AccessFlow
 ```

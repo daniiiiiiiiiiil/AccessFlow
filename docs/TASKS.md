@@ -75,6 +75,9 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 - Telegram numeric user id руководителя.
 - GitHub Repository URL / GitHub Projects URL после создания.
 - (Опционально) Ubuntu VM с root для production-развёртывания.
+
+| ID | Раздел | Задача | Приоритет | Критерий готовности | Статус | Зависимость | Результат |
+|---|---|---|---|---|---|---|---|
 | T-55 | 13. Рефакторинг | Разделить Backend на независимые Go-модули | Critical | У каждого сервиса свои go.mod/go.sum/Dockerfile/Makefile/README; нет общих internal | Done | T-54 | 4 модуля, независимые build/test OK |
 | T-56 | 13. Рефакторинг | Исправить mojibake в Activepieces Flow | Critical | Русский текст корректен, автоматическая проверка | Done | T-20 | `scripts/check-mojibake.mjs` |
 | T-57 | 13. Рефакторинг | Добавить дату создания в Telegram-карточку | High | Карточка содержит номер, сотрудника, ресурс, причину, дату, кнопки | Done | T-18 | шаблон Flow 1 |
@@ -94,7 +97,7 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 | T-71 | 15. Пользователи | ERPNext upsert_user | Critical | create/update User, роли, Telegram, password | Done | T-70 | метод добавлен |
 | T-72 | 15. Пользователи | gRPC/API POST /users | Critical | Integration + Request + Gateway | Done | T-71 | контракты обновлены |
 | T-73 | 15. Пользователи | Frontend форма create/edit | High | модалка, роли, Telegram ID, пароль | Done | T-72 | UsersPage обновлён |
-| T-74 | 15. Пользователи | E2E создание/логин нового пользователя | Critical | API + UI + login | Done | T-72,T-73 | — |
+| T-74 | 15. Пользователи | E2E создание/логин нового пользователя | Critical | API + UI + login | Done | T-72, T-73 | — |
 | T-75 | 16. Telegram | Deno Code action через ap-proxy | Critical | sendMessage из Flow, сообщение в Telegram | Done | T-18 | AR-2026-00027, message_id 12 |
 | T-76 | 16. Telegram | Callback-кнопки без публичного webhook | Critical | нажатие применяет решение | Done | T-75 | AR-2026-00028 Approved |
 | T-77 | 17. Install | Первый setup ERPNext без country=None | Critical | setup_complete=1, company создана | Done | T-70 | Russian Federation, RUB |
@@ -102,3 +105,4 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 | T-79 | 19. UI | 5 открытых задач в ERPNext | High | Task list показывает 5 Open, проект 58% | Done | T-78 | TASK-2026-00008..00012 |
 | T-80 | 19. UI | Activepieces notranslate (removeChild) | Medium | Google Translate не ломает React DOM | Done | T-76 | web-index.html |
 | T-81 | 19. Tools | Print Format + Notification | Medium | сервисные разделы не пустые | Done | T-78 | Print Format, Notification |
+

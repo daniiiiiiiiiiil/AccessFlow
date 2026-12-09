@@ -359,9 +359,9 @@ curl -s -b /tmp/erp.cookie \
 | Заявка — объект ERPNext | ПОДТВЕРЖДЕНО | `/app/access-request` |
 | Статусы и история | ПОДТВЕРЖДЕНО | карточка заявки |
 | Права/запрет self-approve | ПОДТВЕРЖДЕНО | проверка requester/approver |
-| Telegram-уведомление | ПРОВЕРЕНО | `AR-2026-00027`, message_id 12 |
-| Telegram-кнопки | ПРОВЕРЕНО | `AR-2026-00028` Approved |
-| Возврат статуса в ERPNext | ПРОВЕРЕНО | `decision_source=Telegram` |
+| Telegram-уведомление | ПОДТВЕРЖДЕНО | `AR-2026-00027`, message_id 12 |
+| Telegram-кнопки | ПОДТВЕРЖДЕНО | `AR-2026-00028` Approved |
+| Возврат статуса в ERPNext | ПОДТВЕРЖДЕНО | `decision_source=Telegram` |
 | Проект + задачи | ПОДТВЕРЖДЕНО | 12 Task, Project `AccessFlow` |
 | Отчёт по заявкам | ПОДТВЕРЖДЕНО | Query Report, 5/2/1/8 |
 | Демо-данные модулей | ПОДТВЕРЖДЕНО | 15+ списков |
