@@ -320,6 +320,10 @@ ACCESSFLOW_PROJECT = {
     ),
     "start": "2026-11-01",
     "end": "2026-12-08",
+    # ERPNext Project list defaults to status=Open; a completed project would
+    # be invisible until the user changes the filter.
+    "status": "Open",
+    "percent_complete": 100,
 }
 
 ACCESSFLOW_TASKS = [
@@ -406,11 +410,11 @@ def _ensure_demo_project(
             {
                 "doctype": "Project",
                 "project_name": ACCESSFLOW_PROJECT["name"],
-                "status": "Completed",
+                "status": ACCESSFLOW_PROJECT["status"],
                 "company": company,
                 "expected_start_date": ACCESSFLOW_PROJECT["start"],
                 "expected_end_date": ACCESSFLOW_PROJECT["end"],
-                "percent_complete": 100,
+                "percent_complete": ACCESSFLOW_PROJECT["percent_complete"],
                 "notes": ACCESSFLOW_PROJECT["description"],
                 "project_type": "Internal",
             }
@@ -431,6 +435,11 @@ def _ensure_demo_project(
             if not project.get(field):
                 project.set(field, value)
                 changed = True
+        if project.status == "Completed":
+            # Keep the demo project visible in the default ERPNext Project
+            # list, which filters on status=Open.
+            project.status = ACCESSFLOW_PROJECT["status"]
+            changed = True
         if changed:
             project.save(ignore_permissions=True)
         _log(f"Project {project_name} already exists")
@@ -786,8 +795,9 @@ def run() -> dict:
     _ensure_report()
     _ensure_access_overview_report()
     _ensure_webhooks()
-    if seed_demo:
-        _ensure_demo_project(admin_email, approver_email, requester_email)
+    # Project/Tasks are part of the first-run demo regardless of whether demo
+    # requests/users are seeded; only existing ERPNext users are assigned.
+    _ensure_demo_project(admin_email, approver_email, requester_email)
     _seed_demo_requests(
         requester_email,
         approver_email,

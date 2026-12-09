@@ -167,7 +167,7 @@ curl -s http://localhost/api/v1/auth/login \
 
 ## 4.8. Демо-проект и отчёт ERPNext
 
-- Bootstrap создал `PROJ-0001` (`AccessFlow`) и 7 `Task`.
+- Bootstrap создал `PROJ-0001` (`AccessFlow`, статус Open) и 7 `Task`; проект виден в стандартном списке (ERPNext фильтрует Project по Open).
 - Ответственные: существующие `admin@example.com`, `approver@example.com`; созданы только ToDo.
 - Отчёт `Access Request Overview` исполняется: Pending=18, Approved=6, Rejected=4, Total=28, Avg=2.55 h.
 - Повторный запуск не создал дубликатов; счётчики Project/Task/ToDo/Report не изменились.

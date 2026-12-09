@@ -181,12 +181,12 @@ backend/notification-service/
 
 Bootstrap создаёт реальные ERPNext-записи:
 
-- `Project` `PROJ-0001`, project_name `AccessFlow`, компания `AccessFlow Technologies`, даты `2026-11-01`–`2026-12-08`, статус `Completed`, 100%;
+- `Project` `PROJ-0001`, project_name `AccessFlow`, компания `AccessFlow Technologies`, даты `2026-11-01`–`2026-12-08`, статус `Open` (виден в стандартном списке ERPNext; задачи `Completed`), 100%;
 - 7 `Task` (`TASK-2026-00001`…`00007`), связанных с проектом, с описанием, приоритетом, сроками, статусом `Completed` и `completed_by`;
 - ответственные назначены через реальные `ToDo` (admin/approver), без создания новых пользователей;
 - `Report` `Access Request Overview` (Query Report): Pending, Approved, Rejected, Total, Avg Approval (hours), роли Access Admin/System Manager.
 
-Проверка на текущей БД: Project=1, Task=7, ToDo=7, отчёт исполняется через `frappe.desk.query_report.run`:
+Проверка на текущей БД: Project=1 (Open), Task=7, ToDo=7, отчёт исполняется через `frappe.desk.query_report.run`:
 ```text
 Pending=18, Approved=6, Rejected=4, Total=28, Avg Approval=2.55 h
 ```
