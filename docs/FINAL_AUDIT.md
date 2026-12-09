@@ -181,12 +181,12 @@ backend/notification-service/
 
 Bootstrap создаёт реальные ERPNext-записи:
 
-- `Project` `PROJ-0001`, project_name `AccessFlow`, компания `AccessFlow Technologies`, даты `2026-11-01`–`2026-12-08`, статус `Open` (виден в стандартном списке ERPNext; задачи `Completed`), 100%;
-- 7 `Task` (`TASK-2026-00001`…`00007`), связанных с проектом, с описанием, приоритетом, сроками, статусом `Completed` и `completed_by`;
+- `Project` `PROJ-0001`, project_name `AccessFlow`, компания `AccessFlow Technologies`, даты `2026-11-01`–`2026-12-08`, статус `Open` (виден в стандартном списке ERPNext), 58%;
+- 12 `Task` (`TASK-2026-00001`…`00012`), связанных с проектом: 7 Completed и 5 Open, с описанием, приоритетом, сроками; Completed-задачи имеют `completed_by`, Open-задачи — открытые ToDo;
 - ответственные назначены через реальные `ToDo` (admin/approver), без создания новых пользователей;
 - `Report` `Access Request Overview` (Query Report): Pending, Approved, Rejected, Total, Avg Approval (hours), роли Access Admin/System Manager.
 
-Проверка на текущей БД: Project=1 (Open), Task=7, ToDo=7, отчёт исполняется через `frappe.desk.query_report.run`:
+Проверка на текущей БД: Project=1 (Open), Task=12 (7 Completed, 5 Open), ToDo=12, отчёт исполняется через `frappe.desk.query_report.run`:
 ```text
 Pending=18, Approved=6, Rejected=4, Total=28, Avg Approval=2.55 h
 ```
@@ -198,7 +198,7 @@ Pending=18, Approved=6, Rejected=4, Total=28, Avg Approval=2.55 h
 
 | Модуль | Записи |
 |---|---|
-| Проекты | `PROJ-0001 AccessFlow`, 7 Task, ToDo |
+| Проекты | `PROJ-0001 AccessFlow`, 12 Task (7 Completed, 5 Open), ToDo |
 | Закупки | Supplier, Purchase Order |
 | Продажи | Customer, Quotation, Sales Order |
 | Склад | 4 Item, AccessFlow Store, Stock Entry |
@@ -209,8 +209,14 @@ Pending=18, Approved=6, Rejected=4, Total=28, Avg Approval=2.55 h
 | Поддержка | Issue |
 | CRM | Lead, Opportunity |
 | Сайт | Web Page `/accessflow-demo` |
+| Инструменты | Print Format, Notification (disabled) |
+| Интеграции | 4 webhook, Flow 1/2 Activepieces |
 
 Повторный запуск проверен: counts до/после совпадают (`SAME=True`), дубликатов нет.
+
+## 3.18. Activepieces `removeChild` / translate
+
+`removeChild` в React возникает, когда Google Translate или расширение браузера меняет DOM Activepieces. В `ap-app` смонтирован patched `web-index.html` с `<html translate="no">` и `<meta name="google" content="notranslate">`; контейнер отдаёт `notranslate`, UI healthy. Это устраняет наиболее частую причину; при сторонних расширениях использовать incognito.
 
 ## 4. Новые Go-модули и зависимости
 

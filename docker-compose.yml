@@ -408,6 +408,9 @@ services:
       - "18081:80"
     volumes:
       - ap-cache:/usr/src/app/cache
+      # Block browser auto-translation, which mutates React DOM and causes
+      # "Failed to execute 'removeChild' on 'Node'" in the Activepieces UI.
+      - ./activepieces/web-index.html:/usr/src/app/dist/packages/web/index.html:ro
     depends_on:
       ap-postgres:
         condition: service_healthy

@@ -284,7 +284,7 @@ docker compose logs -f telegram-poller
 При `SEED_DEMO_DATA=true` bootstrap создаёт реальные записи ERPNext:
 
 - проект `PROJ-0001` / `AccessFlow` с описанием, датами и статусом;
-- 7 связанных задач с описанием, сроками, статусами и ответственными через ToDo;
+- 12 связанных задач (7 Completed, 5 Open) с описанием, сроками, статусами и ответственными через ToDo;
 - Query Report `Access Request Overview` с Pending/Approved/Rejected/Total/средним временем согласования.
 
 Открыть: `/app/project`, `/app/task`, `/app/query-report/Access Request Overview`.

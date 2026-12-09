@@ -99,3 +99,6 @@ CSV для импорта: `docs/github-projects.csv` (те же поля). Ре
 | T-76 | 16. Telegram | Callback-кнопки без публичного webhook | Critical | нажатие применяет решение | Done | T-75 | AR-2026-00028 Approved |
 | T-77 | 17. Install | Первый setup ERPNext без country=None | Critical | setup_complete=1, company создана | Done | T-70 | Russian Federation, RUB |
 | T-78 | 18. Demo | ERPNext Project + 7 Task + Access Request Overview | High | реальные записи, без дублей, отчёт работает | Done | T-77 | PROJ-0001, 7 tasks, Report |
+| T-79 | 19. UI | 5 открытых задач в ERPNext | High | Task list показывает 5 Open, проект 58% | Done | T-78 | TASK-2026-00008..00012 |
+| T-80 | 19. UI | Activepieces notranslate (removeChild) | Medium | Google Translate не ломает React DOM | Done | T-76 | web-index.html |
+| T-81 | 19. Tools | Print Format + Notification | Medium | сервисные разделы не пустые | Done | T-78 | Print Format, Notification |

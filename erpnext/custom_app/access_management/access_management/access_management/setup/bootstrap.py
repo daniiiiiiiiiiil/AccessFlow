@@ -319,11 +319,11 @@ ACCESSFLOW_PROJECT = {
         "Go-сервисы Request/Integration, Activepieces и Telegram-кнопки."
     ),
     "start": "2026-11-01",
-    "end": "2026-12-08",
+    "end": "2026-12-31",
     # ERPNext Project list defaults to status=Open; a completed project would
     # be invisible until the user changes the filter.
     "status": "Open",
-    "percent_complete": 100,
+    "percent_complete": 58,
 }
 
 ACCESSFLOW_TASKS = [
@@ -382,6 +382,51 @@ ACCESSFLOW_TASKS = [
         "end": "2026-12-08",
         "priority": "Medium",
         "responsible": "admin",
+    },
+    {
+        "subject": "Настроить мониторинг Activepieces",
+        "description": "Подключить health-check и алерты по падениям Flow и очередям Activepieces.",
+        "start": "2026-12-09",
+        "end": "2026-12-12",
+        "priority": "High",
+        "responsible": "admin",
+        "status": "Open",
+    },
+    {
+        "subject": "Проверить резервное копирование ERPNext",
+        "description": "Проверить backup/restore базы, файлов и конфигурации сайта.",
+        "start": "2026-12-10",
+        "end": "2026-12-15",
+        "priority": "High",
+        "responsible": "admin",
+        "status": "Open",
+    },
+    {
+        "subject": "Подготовить инструкцию для руководителей",
+        "description": "Описать согласование в Telegram и действия при ошибке/повторном нажатии.",
+        "start": "2026-12-10",
+        "end": "2026-12-18",
+        "priority": "Medium",
+        "responsible": "approver",
+        "status": "Open",
+    },
+    {
+        "subject": "Провести пилот с отделом разработки",
+        "description": "Создать реальные заявки, собрать обратную связь и проверить SLA.",
+        "start": "2026-12-12",
+        "end": "2026-12-20",
+        "priority": "High",
+        "responsible": "requester",
+        "status": "Open",
+    },
+    {
+        "subject": "Закрыть замечания по безопасности",
+        "description": "Ротация Telegram-токена, проверка секретов и ограничение административного доступа.",
+        "start": "2026-12-15",
+        "end": "2026-12-25",
+        "priority": "High",
+        "responsible": "admin",
+        "status": "Open",
     },
 ]
 
@@ -455,6 +500,8 @@ def _ensure_demo_project(
         responsible = user_map.get(spec["responsible"], admin_email)
         if not frappe.db.exists("User", responsible):
             responsible = admin_email
+        task_status = spec.get("status", "Completed")
+        is_completed = task_status == "Completed"
 
         task_name = frappe.db.get_value(
             "Task",
@@ -468,14 +515,13 @@ def _ensure_demo_project(
                     "subject": spec["subject"],
                     "project": project_name,
                     "company": company,
-                    "status": "Completed",
+                    "status": task_status,
                     "priority": spec["priority"],
                     "description": spec["description"],
                     "exp_start_date": spec["start"],
                     "exp_end_date": spec["end"],
-                    "completed_on": completed_on,
-                    "completed_by": responsible,
-                    "progress": 100,
+                    **({"completed_on": completed_on, "completed_by": responsible} if is_completed else {}),
+                    "progress": 100 if is_completed else 0,
                 }
             )
             task.insert(ignore_permissions=True)
@@ -504,8 +550,8 @@ def _ensure_demo_project(
                     "allocated_to": responsible,
                     "reference_type": "Task",
                     "reference_name": task_name,
-                    "status": "Closed",
-                    "date": completed_on,
+                    "status": "Closed" if is_completed else "Open",
+                    "date": completed_on if is_completed else spec["end"],
                 }
             ).insert(ignore_permissions=True)
 
@@ -812,6 +858,42 @@ def _ensure_demo_business_data(company: str, admin_email: str) -> None:
             "route": "accessflow-demo",
             "published": 1,
             "content": "<p>Демонстрационная страница AccessFlow: управление доступами и согласование в Telegram.</p>",
+        },
+    )
+
+    # Tools/Settings: a real print format and a disabled notification template.
+    _demo_insert(
+        "Print Format",
+        {"name": "AccessFlow Access Request Print"},
+        {
+            "doctype": "Print Format",
+            "name": "AccessFlow Access Request Print",
+            "doc_type": "Access Request",
+            "module": "Access Management",
+            "standard": "No",
+            "custom_format": 1,
+            "html": (
+                "<div class='print-format'>"
+                "<h2>AccessFlow — заявка на доступ</h2>"
+                "<p>Номер: {{ doc.name }}</p>"
+                "<p>Сотрудник: {{ doc.employee_name }}</p>"
+                "<p>Статус: {{ doc.status }}</p>"
+                "<p>Причина: {{ doc.reason }}</p>"
+                "</div>"
+            ),
+        },
+    )
+    _demo_insert(
+        "Notification",
+        {"subject": "AccessFlow: новая заявка на доступ"},
+        {
+            "doctype": "Notification",
+            "subject": "AccessFlow: новая заявка на доступ",
+            "document_type": "Access Request",
+            "event": "New",
+            "channel": "System Notification",
+            "condition": "doc.status == 'Pending'",
+            "enabled": 0,
         },
     )
 
