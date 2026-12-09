@@ -172,6 +172,12 @@ curl -s http://localhost/api/v1/auth/login \
 - Отчёт `Access Request Overview` исполняется: Pending=18, Approved=6, Rejected=4, Total=28, Avg=2.55 h.
 - Повторный запуск не создал дубликатов; счётчики Project/Task/ToDo/Report не изменились.
 
+## 4.9. Моковые данные по модулям
+
+Bootstrap заполнил: Supplier/Customer, Purchase Order, Quotation, Sales Order, Stock Entry, Sales/Purchase Invoice, Asset Category/Asset, BOM/Work Order, Quality Procedure, Issue, Lead, Opportunity, Web Page.
+
+Проверка: `SAME=True` при повторном запуске; Project=1, Task=7, Report `Access Request Overview` исполняется.
+
 ## 5. Проверка Frontend
 
 ```bash

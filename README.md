@@ -264,6 +264,10 @@ ERP_SETUP_COMPANY_ABBR=AFT
 
 Это обходит ошибку setup-wizard `country=None` и убирает необходимость вручную искать поле страны. Если компания уже существует, шаг пропускается.
 
+## Демо-данные модулей ERPNext
+
+Bootstrap создаёт связанные демо-записи: поставщика/клиента, закупку, КП, заказ, склад, Stock Entry, счета, актив, BOM/Work Order, Quality Procedure, Issue, Lead/Opportunity и Web Page. Все данные create-only: повторный запуск не создаёт дубликаты и не перезаписывает изменения.
+
 ## Telegram-кнопки без публичного HTTPS
 
 В локальной среде Telegram не может вызвать `http://localhost`, поэтому кнопки поддерживаются сервисом `telegram-poller`. Он делает `deleteWebhook` + `getUpdates`, забирает `callback_query` через `ap-proxy` и отправляет update во Flow 2 внутри Docker-сети. Публичный туннель не требуется.

@@ -192,6 +192,26 @@ Pending=18, Approved=6, Rejected=4, Total=28, Avg Approval=2.55 h
 ```
 Повторный запуск `_ensure_demo_project` не создал дубликатов: counts до/после `(1,7,7,192)`.
 
+## 3.17. Моковые данные по модулям ERPNext
+
+При `SEED_DEMO_DATA=true` bootstrap заполняет основные модули реальными документами (create-only, без фиктивных пользователей):
+
+| Модуль | Записи |
+|---|---|
+| Проекты | `PROJ-0001 AccessFlow`, 7 Task, ToDo |
+| Закупки | Supplier, Purchase Order |
+| Продажи | Customer, Quotation, Sales Order |
+| Склад | 4 Item, AccessFlow Store, Stock Entry |
+| Бухгалтерия | Sales Invoice, Purchase Invoice (draft) |
+| Активы | Asset Category, Asset, Location |
+| Производство | BOM + Work Order |
+| Качество | Quality Procedure |
+| Поддержка | Issue |
+| CRM | Lead, Opportunity |
+| Сайт | Web Page `/accessflow-demo` |
+
+Повторный запуск проверен: counts до/после совпадают (`SAME=True`), дубликатов нет.
+
 ## 4. Новые Go-модули и зависимости
 
 | Сервис | Модуль | Ключевые зависимости | БД/миграции |

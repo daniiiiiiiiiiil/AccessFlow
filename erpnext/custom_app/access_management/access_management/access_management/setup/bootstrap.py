@@ -510,6 +510,410 @@ def _ensure_demo_project(
             ).insert(ignore_permissions=True)
 
 
+def _demo_insert(doctype: str, filters: dict, values: dict) -> str | None:
+    """Insert one demo document if a natural-key match does not exist."""
+    existing = frappe.db.get_value(doctype, filters, "name")
+    if existing:
+        return existing
+    doc = frappe.get_doc(values)
+    doc.insert(ignore_permissions=True)
+    _log(f"{doctype} {doc.name} created")
+    return doc.name
+
+
+def _ensure_demo_business_data(company: str, admin_email: str) -> None:
+    """Populate the main ERPNext modules with linked, realistic demo data.
+
+    The seed is deliberately create-only: existing business documents are
+    never updated or deleted. It reuses the existing company, groups, users,
+    currencies and warehouses.
+    """
+    item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name") or "Services"
+    stock_uom = frappe.db.get_value("UOM", {}, "name") or "Nos"
+    supplier_group = frappe.db.get_value("Supplier Group", {"is_group": 0}, "name") or "All Supplier Groups"
+    customer_group = frappe.db.get_value("Customer Group", {"is_group": 0}, "name") or "All Customer Groups"
+    territory = frappe.db.get_value("Territory", {"is_group": 0}, "name") or "All Territories"
+
+    items = [
+        {
+            "item_code": "AF-SRV-001",
+            "item_name": "AccessFlow Platform Support",
+            "item_group": item_group,
+            "stock_uom": stock_uom,
+            "is_stock_item": 0,
+            "standard_rate": 120000,
+            "description": "Ежемесячная поддержка контура согласования доступов AccessFlow.",
+        },
+        {
+            "item_code": "AF-DEV-001",
+            "item_name": "AccessFlow Demo Gateway",
+            "item_group": item_group,
+            "stock_uom": stock_uom,
+            "is_stock_item": 1,
+            "standard_rate": 65000,
+            "valuation_rate": 45000,
+            "description": "Демонстрационный шлюз AccessFlow для складского и производственного контура.",
+        },
+        {
+            "item_code": "AF-LIC-001",
+            "item_name": "AccessFlow Enterprise License",
+            "item_group": item_group,
+            "stock_uom": stock_uom,
+            "is_stock_item": 0,
+            "standard_rate": 240000,
+            "description": "Годовая лицензия AccessFlow Enterprise.",
+        },
+        {
+            "item_code": "AF-RAW-001",
+            "item_name": "Controller Module",
+            "item_group": item_group,
+            "stock_uom": stock_uom,
+            "is_stock_item": 1,
+            "standard_rate": 18000,
+            "valuation_rate": 12000,
+            "description": "Комплектующий модуль для демонстрационного шлюза.",
+        },
+    ]
+    for item in items:
+        _demo_insert("Item", {"item_code": item["item_code"]}, {"doctype": "Item", **item})
+
+    warehouse = _demo_insert(
+        "Warehouse",
+        {"warehouse_name": "AccessFlow Store"},
+        {
+            "doctype": "Warehouse",
+            "warehouse_name": "AccessFlow Store",
+            "company": company,
+            "parent_warehouse": frappe.db.get_value(
+                "Warehouse", {"is_group": 1, "company": company}, "name"
+            ),
+        },
+    )
+    warehouse = warehouse or "Stores"
+
+    supplier = _demo_insert(
+        "Supplier",
+        {"supplier_name": "AccessFlow Demo Supplier"},
+        {
+            "doctype": "Supplier",
+            "supplier_name": "AccessFlow Demo Supplier",
+            "supplier_type": "Company",
+            "supplier_group": supplier_group,
+            "country": "Russian Federation",
+            "default_currency": "RUB",
+        },
+    )
+    customer = _demo_insert(
+        "Customer",
+        {"customer_name": "AccessFlow Demo Customer"},
+        {
+            "doctype": "Customer",
+            "customer_name": "AccessFlow Demo Customer",
+            "customer_type": "Company",
+            "customer_group": customer_group,
+            "territory": territory,
+            "default_currency": "RUB",
+        },
+    )
+
+    _demo_insert(
+        "Purchase Order",
+        {"supplier": supplier, "transaction_date": "2026-12-01"},
+        {
+            "doctype": "Purchase Order",
+            "supplier": supplier,
+            "company": company,
+            "transaction_date": "2026-12-01",
+            "schedule_date": "2026-12-10",
+            "currency": "RUB",
+            "conversion_rate": 1,
+            "items": [
+                {
+                    "item_code": "AF-DEV-001",
+                    "qty": 5,
+                    "rate": 45000,
+                    "schedule_date": "2026-12-10",
+                    "warehouse": warehouse,
+                }
+            ],
+        },
+    )
+
+    _demo_insert(
+        "Sales Order",
+        {"customer": customer, "transaction_date": "2026-12-02"},
+        {
+            "doctype": "Sales Order",
+            "customer": customer,
+            "company": company,
+            "transaction_date": "2026-12-02",
+            "delivery_date": "2026-12-12",
+            "currency": "RUB",
+            "conversion_rate": 1,
+            "selling_price_list": "Standard Selling",
+            "price_list_currency": "RUB",
+            "plc_conversion_rate": 1,
+            "order_type": "Sales",
+            "items": [
+                {
+                    "item_code": "AF-SRV-001",
+                    "qty": 1,
+                    "rate": 120000,
+                    "delivery_date": "2026-12-12",
+                }
+            ],
+        },
+    )
+
+    _demo_insert(
+        "Quotation",
+        {"party_name": customer, "transaction_date": "2026-12-02"},
+        {
+            "doctype": "Quotation",
+            "quotation_to": "Customer",
+            "party_name": customer,
+            "company": company,
+            "transaction_date": "2026-12-02",
+            "valid_till": "2026-12-31",
+            "order_type": "Sales",
+            "currency": "RUB",
+            "conversion_rate": 1,
+            "selling_price_list": "Standard Selling",
+            "price_list_currency": "RUB",
+            "plc_conversion_rate": 1,
+            "items": [{"item_code": "AF-LIC-001", "qty": 1, "rate": 240000}],
+        },
+    )
+
+    _demo_insert(
+        "Stock Entry",
+        {"remarks": "AF-STOCK-001 demo material receipt"},
+        {
+            "doctype": "Stock Entry",
+            "stock_entry_type": "Material Receipt",
+            "company": company,
+            "remarks": "AF-STOCK-001 demo material receipt",
+            "items": [
+                {
+                    "item_code": "AF-DEV-001",
+                    "qty": 10,
+                    "t_warehouse": warehouse,
+                    "basic_rate": 45000,
+                }
+            ],
+        },
+    )
+
+    debit_to = frappe.db.get_value(
+        "Account", {"company": company, "account_type": "Receivable", "is_group": 0}, "name"
+    )
+    credit_to = frappe.db.get_value(
+        "Account", {"company": company, "account_type": "Payable", "is_group": 0}, "name"
+    )
+    if debit_to:
+        _demo_insert(
+            "Sales Invoice",
+            {"remarks": "AF-SI-001 demo sales invoice"},
+            {
+                "doctype": "Sales Invoice",
+                "customer": customer,
+                "company": company,
+                "posting_date": "2026-12-03",
+                "set_posting_time": 1,
+                "remarks": "AF-SI-001 demo sales invoice",
+                "currency": "RUB",
+                "conversion_rate": 1,
+                "selling_price_list": "Standard Selling",
+                "price_list_currency": "RUB",
+                "plc_conversion_rate": 1,
+                "debit_to": debit_to,
+                "items": [{"item_code": "AF-SRV-001", "qty": 1, "rate": 120000}],
+            },
+        )
+    if credit_to:
+        _demo_insert(
+            "Purchase Invoice",
+            {"remarks": "AF-PI-001 demo purchase invoice"},
+            {
+                "doctype": "Purchase Invoice",
+                "supplier": supplier,
+                "company": company,
+                "posting_date": "2026-12-03",
+                "set_posting_time": 1,
+                "remarks": "AF-PI-001 demo purchase invoice",
+                "currency": "RUB",
+                "conversion_rate": 1,
+                "credit_to": credit_to,
+                "items": [{"item_code": "AF-DEV-001", "qty": 5, "rate": 45000}],
+            },
+        )
+
+    _demo_insert(
+        "Quality Procedure",
+        {"quality_procedure_name": "AccessFlow Demo Quality Procedure"},
+        {
+            "doctype": "Quality Procedure",
+            "quality_procedure_name": "AccessFlow Demo Quality Procedure",
+            "procedure": (
+                "1. Проверить заявку в ERPNext.<br>"
+                "2. Согласовать доступ в Telegram.<br>"
+                "3. Подтвердить результат и закрыть заявку."
+            ),
+        },
+    )
+
+    _demo_insert(
+        "Issue",
+        {"subject": "AccessFlow: проверка Telegram-кнопок"},
+        {
+            "doctype": "Issue",
+            "subject": "AccessFlow: проверка Telegram-кнопок",
+            "description": "Демонстрационное обращение по работе inline-кнопок согласования.",
+            "status": "Open",
+            "priority": "Medium",
+            "raised_by": admin_email,
+        },
+    )
+
+    lead = _demo_insert(
+        "Lead",
+        {"lead_name": "AccessFlow Demo Lead"},
+        {
+            "doctype": "Lead",
+            "lead_name": "AccessFlow Demo Lead",
+            "company_name": "Demo Prospect LLC",
+            "email_id": "demo.lead@example.com",
+            "status": "Open",
+            "lead_owner": admin_email,
+        },
+    )
+    _demo_insert(
+        "Opportunity",
+        {"opportunity_from": "Lead", "party_name": lead},
+        {
+            "doctype": "Opportunity",
+            "opportunity_from": "Lead",
+            "party_name": lead,
+            "company": company,
+            "opportunity_type": "Sales",
+            "status": "Open",
+            "transaction_date": "2026-12-04",
+            "currency": "RUB",
+            "conversion_rate": 1,
+        },
+    )
+
+    _demo_insert(
+        "Web Page",
+        {"route": "accessflow-demo"},
+        {
+            "doctype": "Web Page",
+            "title": "AccessFlow Demo",
+            "route": "accessflow-demo",
+            "published": 1,
+            "content": "<p>Демонстрационная страница AccessFlow: управление доступами и согласование в Telegram.</p>",
+        },
+    )
+
+    # Assets: one category and one fixed asset, using the standard chart.
+    asset_accounts = {
+        "fixed_asset_account": frappe.db.get_value(
+            "Account", {"company": company, "account_type": "Fixed Asset", "is_group": 0}, "name"
+        ),
+        "accumulated_depreciation_account": frappe.db.get_value(
+            "Account", {"company": company, "account_type": "Accumulated Depreciation", "is_group": 0}, "name"
+        ),
+        "depreciation_expense_account": frappe.db.get_value(
+            "Account", {"company": company, "account_type": "Depreciation", "is_group": 0}, "name"
+        ),
+        "capital_work_in_progress_account": frappe.db.get_value(
+            "Account", {"company": company, "account_type": "Capital Work in Progress", "is_group": 0}, "name"
+        ),
+    }
+    if all(asset_accounts.values()):
+        category = _demo_insert(
+            "Asset Category",
+            {"asset_category_name": "AccessFlow Demo Equipment"},
+            {
+                "doctype": "Asset Category",
+                "asset_category_name": "AccessFlow Demo Equipment",
+                "accounts": [{"company_name": company, **asset_accounts}],
+            },
+        )
+        fixed_item = _demo_insert(
+            "Item",
+            {"item_code": "AF-AST-001"},
+            {
+                "doctype": "Item",
+                "item_code": "AF-AST-001",
+                "item_name": "AccessFlow Demo Laptop",
+                "item_group": item_group,
+                "stock_uom": stock_uom,
+                "is_stock_item": 0,
+                "is_fixed_asset": 1,
+                "asset_category": category,
+            },
+        )
+        location = _demo_insert(
+            "Location",
+            {"location_name": "AccessFlow Office"},
+            {"doctype": "Location", "location_name": "AccessFlow Office"},
+        )
+        _demo_insert(
+            "Asset",
+            {"asset_name": "AccessFlow Demo Laptop"},
+            {
+                "doctype": "Asset",
+                "company": company,
+                "item_code": fixed_item,
+                "asset_name": "AccessFlow Demo Laptop",
+                "asset_category": category,
+                "location": location,
+                "purchase_date": "2026-12-03",
+                "available_for_use_date": "2026-12-03",
+                "gross_purchase_amount": 180000,
+            },
+        )
+
+    # Manufacturing: a simple BOM and draft Work Order for the demo gateway.
+    bom = _demo_insert(
+        "BOM",
+        {"item": "AF-DEV-001", "company": company},
+        {
+            "doctype": "BOM",
+            "item": "AF-DEV-001",
+            "company": company,
+            "quantity": 1,
+            "uom": stock_uom,
+            "currency": "RUB",
+            "conversion_rate": 1,
+            "with_operations": 0,
+            "items": [
+                {"item_code": "AF-RAW-001", "qty": 1, "uom": stock_uom, "rate": 12000}
+            ],
+        },
+    )
+    if bom:
+        bom_doc = frappe.get_doc("BOM", bom)
+        if bom_doc.docstatus == 0:
+            bom_doc.submit()
+            _log(f"BOM {bom} submitted")
+        _demo_insert(
+            "Work Order",
+            {"production_item": "AF-DEV-001", "bom_no": bom, "company": company},
+            {
+                "doctype": "Work Order",
+                "production_item": "AF-DEV-001",
+                "bom_no": bom,
+                "company": company,
+                "qty": 2,
+                "fg_warehouse": warehouse,
+                "planned_start_date": "2026-12-05 10:00:00",
+                "status": "Draft",
+            },
+        )
+
+
 def _ensure_access_overview_report() -> None:
     """Aggregate report required for the ERPNext demo/acceptance."""
     name = "Access Request Overview"
@@ -798,6 +1202,10 @@ def run() -> dict:
     # Project/Tasks are part of the first-run demo regardless of whether demo
     # requests/users are seeded; only existing ERPNext users are assigned.
     _ensure_demo_project(admin_email, approver_email, requester_email)
+    if seed_demo:
+        company = frappe.db.get_value("Company", {}, "name")
+        if company:
+            _ensure_demo_business_data(company, admin_email)
     _seed_demo_requests(
         requester_email,
         approver_email,
