@@ -7,6 +7,7 @@
 | Файл | Что внутри |
 |---|---|
 | [HOSTED_ACCEPTANCE_CHECKLIST.md](HOSTED_ACCEPTANCE_CHECKLIST.md) | Ссылки стенда, доступы, проверка с нуля, статусы `ПОДТВЕРЖДЕНО` |
+| [HR_MESSAGE.md](HR_MESSAGE.md) | Короткое сообщение рекрутеру со стеком и ссылками |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Компоненты, потоки данных, границы сервисов |
 | [BUSINESS_PROCESS.md](BUSINESS_PROCESS.md) | Бизнес-процесс, статусы, роли, edge cases |
 | [ADR.md](ADR.md) | Архитектурные решения и альтернативы |
