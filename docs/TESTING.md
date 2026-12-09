@@ -98,7 +98,7 @@ Callback от `from.id=999999` по Pending `AR-2026-00007`:
 ```bash
 curl -s http://localhost/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"username":"requester@example.com","password":"DemoPass123!"}'
+  -d '{"username":"requester@example.com", "password":"DemoPass123!"}'
 ```
 
 Ожидаемо: `token`, `expires_at`, `user.roles` содержат `Access Requester`.
