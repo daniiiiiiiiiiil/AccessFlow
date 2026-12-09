@@ -2,9 +2,9 @@
 
 ## 1. Требования
 
-- Ubuntu 22.04 LTS (рекомендуется) или Windows + Docker Desktop для локального demo.
+- Ubuntu 22.04 LTS  или Windows + Docker Desktop для локального demo.
 - Docker Engine 24+ / Docker Compose v2.
-- 4 CPU, 8 ГБ RAM, 20 ГБ диска (ERPNext + Activepieces + Kafka + Go).
+- 2 CPU, 8 ГБ RAM, 55 ГБ диска (ERPNext + Activepieces + Kafka + Go).
 - Свободные порты: 80, 8080, 18081, 18082 (и 55432/16379/19092 для debug).
 - Публичный DNS-домен и TLS-сертификат — для Telegram webhook.
 - Доступ к `registry.npmjs.org` и Docker Hub/GHCR при сборке.

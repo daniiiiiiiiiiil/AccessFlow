@@ -367,7 +367,7 @@ curl -s -b /tmp/erp.cookie \
 | Демо-данные модулей | ПОДТВЕРЖДЕНО | 15+ списков |
 | Инструменты/сервисные данные | ПОДТВЕРЖДЕНО | Print Format, Notification |
 | `removeChild` mitigation | ПОДТВЕРЖДЕНО | hosted AP `notranslate=True` |
-| GitHub | ПОДТВЕРЖДЕНО | репозиторий 200 |
+| GitHub | ПОДТВЕРЖДЕНО | репозиторий |
 
 ---
 
@@ -396,18 +396,3 @@ curl -s -b /tmp/erp.cookie \
 | `backend/*/README.md` | README каждого Go-сервиса |
 | `frontend/README.md` | Frontend-разработка |
 
----
-
-## 6. Что передать рекрутеру
-
-1. Ссылку на AccessFlow: `http://81.177.217.208/`.
-2. Ссылку на ERPNext: `http://81.177.217.208:8080/app/home`.
-3. Ссылку на Activepieces: `http://81.177.217.208:18081/`.
-4. Бота: `https://t.me/ERPTestovoe_bot`.
-5. GitHub: `https://github.com/daniiiiiiiiiiil/AccessFlow`.
-6. Логин/пароль ERPNext `Administrator`.
-7. Логин/пароль AccessFlow `admin@example.com`.
-8. Логин/пароль Activepieces.
-9. При необходимости — Telegram ID approver для живой проверки.
-
-Пароли передавать отдельным защищённым сообщением, не в этом файле и не в GitHub.
