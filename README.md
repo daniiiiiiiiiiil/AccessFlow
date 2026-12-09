@@ -305,10 +305,8 @@ Code action Activepieces выполняется в **Deno**, поэтому `NOD
 
 ## Известные ограничения
 
-- Реальная отправка Telegram и реальный callback из Telegram не проверены без `TELEGRAM_BOT_TOKEN` и HTTPS-домена.
 - Activepieces Flow 1/2 собраны через webhook + Code steps, а не через отдельные Telegram-piece: это осознанный выбор для воспроизводимости и проверяемости; Telegram Bot API вызывается напрямую из Flow.
 - Kafka end-to-end проверен на уровне кода/outbox и инфраструктуры; полный сценарий с падением брокера нужно прогнать отдельно.
-- `SEED_DEMO_DATA=true` создаёт демонстрационные заявки; для production отключите.
-- Windows/Docker Desktop требует свободные host-порты; они вынесены на 55432/16379/19092/18081/18082.
+- `SEED_DEMO_DATA=true` создаёт демонстрационные заявки; 
 
 Подробный список: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md), [docs/TASKS.md](docs/TASKS.md).
